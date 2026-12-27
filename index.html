@@ -48,12 +48,16 @@ h2{font-size:21px;font-weight:800}
 .jour span{font-size:12px;color:var(--mut)}
 textarea{width:100%;flex:1;min-height:45vh;background:rgba(0,0,0,.35);color:var(--txt);border:1px solid var(--line);border-radius:16px;padding:12px;font:16px/1.4 ui-monospace,Menlo,monospace;-webkit-user-select:text;user-select:text;resize:none}
 .petit{border:0;background:rgba(255,255,255,.12);color:#fff;border-radius:12px;padding:8px 12px;font-weight:700;font-size:14px}
-#jInfo{font-weight:800}
+#jInfo,#dInfo{font-weight:800}
 .barre{height:8px;background:rgba(255,255,255,.1);border-radius:99px;overflow:hidden}
 #jBar{height:100%;width:100%;background:linear-gradient(90deg,#22c55e,#3b82f6)}
 #jQ{font-size:21px;font-weight:800;line-height:1.3;text-align:center}
-#jImg{display:none;justify-content:center;align-items:center;background:#fff;border-radius:18px;padding:8px;height:28vh}
-#jImg img{max-width:100%;max-height:100%;object-fit:contain}
+.imgBox{display:none;justify-content:center;align-items:center;background:#fff;border-radius:18px;padding:8px;height:28vh}
+.imgBox img{max-width:100%;max-height:100%;object-fit:contain}
+#dTitre{font-size:27px;line-height:1.25}
+#dTexte p{font-size:18px;line-height:1.45;margin-bottom:12px}
+#dTexte p:last-child{margin-bottom:0}
+.etiquette{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#93c5fd}
 #jRep{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:auto}
 .rep{border:0;border-radius:18px;min-height:92px;padding:12px;color:#fff;font-size:16px;font-weight:700;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:8px;text-align:left;transition:opacity .25s}
 .rep svg{width:22px;height:22px;flex:none}
@@ -114,11 +118,19 @@ textarea{width:100%;flex:1;min-height:45vh;background:rgba(0,0,0,.35);color:var(
   <button class="btn" onclick="importer()">Importer</button>
 </section>
 
+<section id="diapo" class="ecran">
+  <div class="entete"><button class="petit" onclick="quitter()">Quitter</button><span id="dInfo"></span><span class="etiquette">Apprendre</span></div>
+  <h2 id="dTitre"></h2>
+  <div id="dImg" class="imgBox"></div>
+  <div class="carte" id="dTexte"></div>
+  <button class="btn" style="margin-top:auto" id="dSuite">Compris</button>
+</section>
+
 <section id="jeu" class="ecran">
   <div class="entete"><button class="petit" onclick="quitter()">Quitter</button><span id="jInfo"></span><span id="jScore" class="petit">0</span></div>
   <div class="barre"><div id="jBar"></div></div>
   <p id="jQ"></p>
-  <div id="jImg"></div>
+  <div id="jImg" class="imgBox"></div>
   <div id="jRep"></div>
 </section>
 
@@ -145,13 +157,18 @@ let data, partie=null, verrou=true, dernierRappel=0;
 /* ---------- Exemple ---------- */
 const EXEMPLE=`QUIZ: Exemple - Réseau
 MATIERE: Réseau
+DIAPO: Le modèle OSI
+TEXTE: Le modèle OSI découpe la communication réseau en 7 couches.
+TEXTE: Chaque couche a un rôle précis.
+TEXTE: Couche 2 (Liaison) : adresses MAC, dans le réseau local.
+TEXTE: Couche 3 (Réseau) : adresses IP, pour aller d'un réseau à un autre.
+IMAGE: svg:osi
 Q: À quelle couche du modèle OSI travaille un switch classique ?
 A: Physique
 B: Liaison de données
 C: Réseau
 D: Transport
 BONNE: B
-IMAGE: svg:osi
 EXPLICATION: Un switch lit les adresses MAC. C'est la couche 2 (Liaison de données).
 Q: Quelle est la taille d'une adresse MAC ?
 A: 4 octets
@@ -161,6 +178,10 @@ D: 16 octets
 BONNE: B
 IMAGE: svg:ethernet
 EXPLICATION: Une adresse MAC fait 48 bits, donc 6 octets.
+DIAPO: Les ports
+TEXTE: Un port est un numéro qui indique à quel service parler sur une machine.
+TEXTE: Exemple : 22 = SSH, 53 = DNS, 80 = HTTP.
+TEXTE: Le S de HTTPS veut dire que la connexion est chiffrée avec TLS.
 Q: Quel port utilise HTTPS par défaut ?
 A: 80
 B: 443
@@ -184,6 +205,11 @@ B: Un routeur
 BONNE: B
 IMAGE: svg:lan-mystere
 EXPLICATION: Le switch relie les PC entre eux dans le LAN. Le routeur fait le lien avec un autre réseau, comme Internet.
+DIAPO: À retenir
+TEXTE: Switch = couche 2, il lit les adresses MAC.
+TEXTE: Routeur = couche 3, il relie des réseaux différents.
+TEXTE: HTTP = 80, HTTPS = 443, SSH = 22, DNS = 53.
+TEXTE: TCP ouvre une connexion en 3 temps : SYN, SYN-ACK, ACK.
 FIN`;
 
 /* ---------- Formes des boutons ---------- */
@@ -242,6 +268,11 @@ const SVG_LIB={
   }
 };
 function svgData(s){ if(!/xmlns=/.test(s)) s=s.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"'); return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s); }
+function mettreImage(box,src){
+  const img=new Image(); img.alt='';
+  img.onerror=()=>{ img.onerror=null; img.src=svgData(svgTexte('Image indisponible')); };
+  img.src=src; box.appendChild(img); box.style.display='flex';
+}
 
 /* ---------- Images internet (Wikimedia Commons) ---------- */
 async function chercherWeb(mot){
@@ -260,23 +291,26 @@ async function chercherWeb(mot){
     return src;
   }catch(e){ return null; }
 }
-async function imageURL(q){
-  if(q.svg) return svgData(q.svg);
-  const s=(q.image||'').trim(); if(!s) return null;
+async function imageURL(x){
+  if(x.svg) return svgData(x.svg);
+  const s=(x.image||'').trim(); if(!s) return null;
   const bas=s.toLowerCase();
   if(bas.startsWith('svg:')){ const f=SVG_LIB[bas.slice(4).trim()]; return svgData(f?f():svgTexte(s.slice(4).trim())); }
   if(bas.startsWith('web:')) return await chercherWeb(s.slice(4).trim());
   if(/^https?:\/\//i.test(s)) return s;
   return await chercherWeb(s);
 }
+function tousElements(qz){
+  const l=[]; qz.questions.forEach(q=>{ (q.avant||[]).forEach(d=>l.push(d)); l.push(q); }); (qz.fin||[]).forEach(d=>l.push(d)); return l;
+}
 async function preparer(qz){
   if(!navigator.onLine){ popup({type:'ko',titre:'Pas de connexion',texte:'Connecte-toi au wifi puis recommence.'}); return; }
-  const liste=qz.questions.filter(q=>q.image&&!q.image.toLowerCase().startsWith('svg:'));
+  const liste=tousElements(qz).filter(x=>x.image&&!x.image.toLowerCase().startsWith('svg:'));
   if(!liste.length){ popup({type:'ok',titre:'Déjà prêt',texte:"Ce quiz n'a pas d'image internet. Il marche hors ligne."}); return; }
   toast('Téléchargement des images...');
   let ok=0;
-  for(const q of liste){
-    const src=await imageURL(q); if(!src) continue;
+  for(const x of liste){
+    const src=await imageURL(x); if(!src) continue;
     try{
       let r; try{ r=await fetch(src,{mode:'cors'}); }catch(e){ r=await fetch(src,{mode:'no-cors'}); }
       if('caches' in window){ const c=await caches.open('quiz-images'); await c.put(src,r); }
@@ -301,6 +335,7 @@ function charger(){
 function sauver(){ try{ localStorage.setItem(CLE,JSON.stringify(data)); }catch(e){ toast('Stockage plein'); } }
 function stat(id){ return data.stats[id]||(data.stats[id]={parties:0,meilleur:0,erreurs:[]}); }
 function erreursDe(qz){ const st=stat(qz.id); st.erreurs=st.erreurs.filter(e=>qz.questions.some(q=>q.q===e)); return st.erreurs; }
+function nbDiapos(qz){ return qz.questions.reduce((s,q)=>s+(q.avant||[]).length,0)+(qz.fin||[]).length; }
 
 /* ---------- Suivi ---------- */
 function jour(d=new Date()){ const z=n=>String(n).padStart(2,'0'); return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`; }
@@ -371,7 +406,7 @@ function rappel(){
   const s=serieJours(), t=[`Objectif du jour : ${j.q} / ${data.objectif} questions.`];
   if(s&&!j.q) t.push(`Ta série : ${s} jour(s). Révise aujourd'hui pour la garder.`);
   if(pire) t.push(`${nb} erreur(s) à revoir dans « ${pire.titre} ».`);
-  const b=[]; if(pire) b.push({label:'Revoir mes erreurs',action:()=>lancer(pire,true)});
+  const b=[]; if(pire) b.push({label:'Revoir mes erreurs',action:()=>lancer(pire,'erreurs')});
   b.push({label:'Plus tard',style:'sec'});
   popup({titre:j.q?'On continue ?':"C'est l'heure de réviser",texte:t.join('\n'),boutons:b});
 }
@@ -379,7 +414,7 @@ function rappel(){
 /* ---------- Lecture du format ---------- */
 function parser(texte){
   const res={quizzes:[],erreurs:[]};
-  let qz=null,q=null;
+  let qz=null,q=null,d=null,cur='',attente=[];
   const finQ=()=>{
     if(!q) return;
     if(q.rep.length<2) res.erreurs.push(`Ligne ${q.ligne} : il faut au moins A et B.`);
@@ -389,8 +424,11 @@ function parser(texte){
   };
   const finQuiz=()=>{
     finQ();
-    if(qz){ if(qz.questions.length) res.quizzes.push(qz); else res.erreurs.push(`Quiz "${qz.titre}" : aucune question valide.`); }
-    qz=null;
+    if(qz){
+      qz.fin=attente;
+      if(qz.questions.length) res.quizzes.push(qz); else res.erreurs.push(`Quiz "${qz.titre}" : aucune question valide.`);
+    }
+    qz=null; d=null; cur=''; attente=[];
   };
   texte.replace(/\r/g,'').split('\n').forEach((brut,i)=>{
     const l=brut.trim(), n=i+1;
@@ -399,10 +437,13 @@ function parser(texte){
     const m=l.match(/^([A-Za-zÀ-ÿ]+)\s*:\s*(.*)$/);
     if(!m){ res.erreurs.push(`Ligne ${n} : pas comprise.`); return; }
     const cle=m[1].normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase(), val=m[2].trim();
-    if(cle==='QUIZ'){ finQuiz(); qz={titre:val||'Sans titre',matiere:'',questions:[]}; return; }
+    if(cle==='QUIZ'){ finQuiz(); qz={titre:val||'Sans titre',matiere:'',questions:[],fin:[]}; return; }
     if(!qz){ res.erreurs.push(`Ligne ${n} : QUIZ: manquant avant.`); return; }
     if(cle==='MATIERE'){ qz.matiere=val; return; }
-    if(cle==='Q'){ finQ(); q={q:val,rep:[],bonne:-1,temps:20,image:'',svg:'',expl:'',ligne:n}; return; }
+    if(cle==='DIAPO'){ finQ(); d={titre:val||'Diapo',lignes:[],image:'',svg:''}; attente.push(d); cur='d'; return; }
+    if(cle==='TEXTE'){ if(cur!=='d'){ res.erreurs.push(`Ligne ${n} : TEXTE: sans DIAPO: avant.`); return; } d.lignes.push(val); return; }
+    if((cle==='IMAGE'||cle==='SVG')&&cur==='d'){ if(cle==='IMAGE') d.image=val; else d.svg=val; return; }
+    if(cle==='Q'){ finQ(); q={q:val,rep:[],bonne:-1,temps:20,image:'',svg:'',expl:'',avant:attente,ligne:n}; attente=[]; d=null; cur='q'; return; }
     if(!q){ res.erreurs.push(`Ligne ${n} : Q: manquant avant.`); return; }
     const k='ABCD'.indexOf(cle);
     if(cle.length===1&&k>=0){ if(k!==q.rep.length) res.erreurs.push(`Ligne ${n} : réponses dans l'ordre A, B, C, D.`); else q.rep.push(val); return; }
@@ -416,13 +457,19 @@ function parser(texte){
   if(qz){ res.erreurs.push(`Quiz "${qz.titre}" : FIN manquant (importé quand même).`); finQuiz(); }
   return res;
 }
+function diapoTexte(d,L){
+  L.push(`DIAPO: ${d.titre}`); d.lignes.forEach(l=>L.push(`TEXTE: ${l}`));
+  if(d.image) L.push(`IMAGE: ${d.image}`); if(d.svg) L.push(`SVG: ${d.svg}`);
+}
 function versTexte(qz){
   const L=[`QUIZ: ${qz.titre}`]; if(qz.matiere) L.push(`MATIERE: ${qz.matiere}`);
   qz.questions.forEach(q=>{
+    (q.avant||[]).forEach(d=>diapoTexte(d,L));
     L.push(`Q: ${q.q}`); q.rep.forEach((r,i)=>L.push(`${'ABCD'[i]}: ${r}`)); L.push(`BONNE: ${'ABCD'[q.bonne]}`);
     if(q.temps!==20) L.push(`TEMPS: ${q.temps}`); if(q.image) L.push(`IMAGE: ${q.image}`);
     if(q.svg) L.push(`SVG: ${q.svg}`); if(q.expl) L.push(`EXPLICATION: ${q.expl}`);
   });
+  (qz.fin||[]).forEach(d=>diapoTexte(d,L));
   L.push('FIN'); return L.join('\n');
 }
 
@@ -445,24 +492,25 @@ function rendreAccueil(){
   const l=$('#liste'); l.innerHTML='';
   if(!data.quizzes.length){ l.innerHTML='<div class="carte vide mut">Aucun quiz. Touche Importer.</div>'; return; }
   data.quizzes.forEach(qz=>{
-    const st=stat(qz.id), nbE=erreursDe(qz).length;
+    const st=stat(qz.id), nbE=erreursDe(qz).length, nbD=nbDiapos(qz);
     const b=document.createElement('button'); b.className='carte quiz';
     const t=document.createElement('b'); t.textContent=qz.titre;
     const m=document.createElement('span'); m.className='mut';
-    m.textContent=[qz.matiere,qz.questions.length+' questions','record '+st.meilleur,nbE?nbE+' erreur(s) à revoir':''].filter(Boolean).join(' · ');
+    m.textContent=[qz.matiere,qz.questions.length+' questions',nbD?nbD+' diapos':'','record '+st.meilleur,nbE?nbE+' erreur(s) à revoir':''].filter(Boolean).join(' · ');
     b.append(t,m); b.onclick=()=>menuQuiz(qz); l.appendChild(b);
   });
 }
 function menuQuiz(qz){
-  const st=stat(qz.id), nbE=erreursDe(qz).length;
-  const b=[{label:'Jouer',action:()=>lancer(qz,false)}];
-  if(nbE) b.push({label:`Rejouer mes erreurs (${nbE})`,style:'sec',action:()=>lancer(qz,true)});
+  const st=stat(qz.id), nbE=erreursDe(qz).length, nbD=nbDiapos(qz);
+  const b=[{label:'Jouer',action:()=>lancer(qz,'jeu')}];
+  if(nbE) b.push({label:`Rejouer mes erreurs (${nbE})`,style:'sec',action:()=>lancer(qz,'erreurs')});
+  if(nbD) b.push({label:`Revoir les diapos (${nbD})`,style:'sec',action:()=>lancer(qz,'lecon')});
   b.push({label:'Préparer hors ligne',style:'sec',action:()=>preparer(qz)});
   b.push({label:'Supprimer',style:'rouge',action:()=>popup({type:'ko',titre:'Supprimer ce quiz ?',texte:qz.titre,boutons:[
     {label:'Oui, supprimer',style:'rouge',action:()=>{ data.quizzes=data.quizzes.filter(x=>x!==qz); delete data.stats[qz.id]; sauver(); rendreAccueil(); montrer('accueil'); toast('Quiz supprimé'); }},
     {label:'Annuler',style:'sec'}]})});
   b.push({label:'Annuler',style:'sec'});
-  popup({titre:qz.titre,texte:`${qz.questions.length} questions · ${st.parties} partie(s) · record ${st.meilleur}`,boutons:b});
+  popup({titre:qz.titre,texte:`${qz.questions.length} questions${nbD?` · ${nbD} diapos`:''} · ${st.parties} partie(s) · record ${st.meilleur}`,boutons:b});
 }
 
 /* ---------- Import / sauvegarde ---------- */
@@ -470,14 +518,14 @@ async function coller(){ try{ $('#zone').value=await navigator.clipboard.readTex
 function importer(){
   const txt=$('#zone').value;
   if(!txt.trim()){ toast('Rien à importer'); return; }
-  const r=parser(txt); let nbQ=0;
+  const r=parser(txt); let nbQ=0, nbD=0;
   r.quizzes.forEach(qz=>{
-    nbQ+=qz.questions.length;
+    nbQ+=qz.questions.length; nbD+=nbDiapos(qz);
     const ancien=data.quizzes.find(x=>x.titre.toLowerCase()===qz.titre.toLowerCase());
-    if(ancien){ ancien.questions=qz.questions; ancien.matiere=qz.matiere; } else { qz.id=nouvelId(); data.quizzes.push(qz); }
+    if(ancien){ ancien.questions=qz.questions; ancien.matiere=qz.matiere; ancien.fin=qz.fin; } else { qz.id=nouvelId(); data.quizzes.push(qz); }
   });
   sauver(); rendreAccueil();
-  const texte=`${r.quizzes.length} quiz, ${nbQ} questions importés.`+(r.erreurs.length?`\n\nProblèmes (${r.erreurs.length}) :\n- `+r.erreurs.join('\n- '):'');
+  const texte=`${r.quizzes.length} quiz, ${nbQ} questions, ${nbD} diapos importés.`+(r.erreurs.length?`\n\nProblèmes (${r.erreurs.length}) :\n- `+r.erreurs.join('\n- '):'');
   popup({type:r.erreurs.length?'ko':'ok',titre:r.quizzes.length?'Import terminé':'Rien importé',texte,boutons:[{label:'OK',action:()=>{ if(r.quizzes.length){ $('#zone').value=''; montrer('accueil'); } }}]});
 }
 function exporter(){
@@ -491,32 +539,69 @@ function exporter(){
 
 /* ---------- Jeu ---------- */
 function melanger(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
-function lancer(qz,erreurs){
-  let qs=qz.questions.slice();
-  if(erreurs){ const e=erreursDe(qz); qs=qs.filter(q=>e.includes(q.q)); }
-  if(!qs.length){ popup({titre:'Rien à rejouer',texte:"Tu n'as pas d'erreur sur ce quiz."}); return; }
-  qs=melanger(qs).map(q=>{ const o=melanger(q.rep.map((_,i)=>i)); return {...q,rep:o.map(i=>q.rep[i]),bonne:o.indexOf(q.bonne)}; });
-  partie={quiz:qz,qs,i:0,score:0,serie:0,bonnes:0,rates:[],timer:null,pause:0,objAtteint:false};
-  partie.imgs=qs.map(q=>imageURL(q));
-  montrer('jeu'); afficherQuestion();
+function lancer(qz,mode){
+  const etapes=[];
+  if(mode==='lecon'){
+    tousElements(qz).filter(x=>!x.rep).forEach(d=>etapes.push({d}));
+    if(!etapes.length){ popup({titre:'Pas de diapo',texte:"Ce quiz n'a pas de diapo."}); return; }
+  } else {
+    let qs=qz.questions.slice();
+    if(mode==='erreurs'){ const e=erreursDe(qz); qs=qs.filter(q=>e.includes(q.q)); }
+    if(!qs.length){ popup({titre:'Rien à rejouer',texte:"Tu n'as pas d'erreur sur ce quiz."}); return; }
+    const garderOrdre=mode==='jeu'&&nbDiapos(qz)>0;
+    if(!garderOrdre) qs=melanger(qs);
+    qs.forEach(q=>{
+      if(mode==='jeu') (q.avant||[]).forEach(d=>etapes.push({d}));
+      const o=melanger(q.rep.map((_,i)=>i));
+      etapes.push({q:{...q,rep:o.map(i=>q.rep[i]),bonne:o.indexOf(q.bonne)}});
+    });
+    if(mode==='jeu') (qz.fin||[]).forEach(d=>etapes.push({d}));
+  }
+  partie={quiz:qz,mode,etapes,i:0,nbQ:etapes.filter(e=>e.q).length,nbD:etapes.filter(e=>e.d).length,nq:0,score:0,serie:0,bonnes:0,rates:[],timer:null,pause:0,objAtteint:false};
+  partie.imgs=etapes.map(e=>imageURL(e.q||e.d));
+  etape();
 }
-async function afficherQuestion(){
-  const p=partie, q=p.qs[p.i];
+function etape(){
+  const p=partie; if(!p) return;
+  if(p.i>=p.etapes.length){ fin(); return; }
+  const e=p.etapes[p.i];
+  if(e.d) afficherDiapo(e.d); else afficherQuestion(e.q);
+}
+function suivant(){ if(!partie) return; partie.i++; etape(); }
+function libelleSuite(p){
+  if(p.i>=p.etapes.length-1) return p.mode==='lecon'?'Terminer':'Voir le résultat';
+  return p.etapes[p.i+1].q?'Question suivante':'Diapo suivante';
+}
+async function afficherDiapo(d){
+  const p=partie, idx=p.i; verrou=true; clearInterval(p.timer);
+  const rang=p.etapes.slice(0,idx+1).filter(e=>e.d).length;
+  $('#dInfo').textContent=`Diapo ${rang} / ${p.nbD}`;
+  $('#dTitre').textContent=d.titre;
+  const t=$('#dTexte'); t.innerHTML='';
+  d.lignes.forEach(l=>{ const e=document.createElement('p'); e.textContent=l; t.appendChild(e); });
+  t.style.display=d.lignes.length?'block':'none';
+  const box=$('#dImg'); box.innerHTML=''; box.style.display='none';
+  const s=$('#dSuite'); s.textContent=p.etapes[idx+1]&&p.etapes[idx+1].q?'Compris, à la question':libelleSuite(p); s.onclick=suivant;
+  montrer('diapo');
+  const src=await Promise.race([p.imgs[idx],attendre(4000).then(()=>null)]);
+  if(partie!==p||p.i!==idx) return;
+  if(src) mettreImage(box,src);
+}
+async function afficherQuestion(q){
+  const p=partie, idx=p.i;
   verrou=true; clearInterval(p.timer);
-  $('#jInfo').textContent=`${p.i+1} / ${p.qs.length}`;
+  p.nq=p.etapes.slice(0,idx+1).filter(e=>e.q).length;
+  $('#jInfo').textContent=`${p.nq} / ${p.nbQ}`;
   $('#jScore').textContent=p.score;
   $('#jBar').style.width='100%';
   $('#jQ').textContent=q.q;
   const box=$('#jImg'); box.innerHTML=''; box.style.display='none';
   const rep=$('#jRep'); rep.innerHTML='';
   q.rep.forEach((t,i)=>{ const b=document.createElement('button'); b.className='rep c'+i; b.innerHTML=FORMES[i]+'<span></span>'; b.querySelector('span').textContent=t; b.onclick=()=>repondre(i); rep.appendChild(b); });
-  const src=await Promise.race([p.imgs[p.i],attendre(4000).then(()=>null)]);
-  if(partie!==p) return;
-  if(src){
-    const img=new Image(); img.alt='';
-    img.onerror=()=>{ img.onerror=null; img.src=svgData(svgTexte('Image indisponible')); };
-    img.src=src; box.appendChild(img); box.style.display='flex';
-  }
+  montrer('jeu');
+  const src=await Promise.race([p.imgs[idx],attendre(4000).then(()=>null)]);
+  if(partie!==p||p.i!==idx) return;
+  if(src) mettreImage(box,src);
   verrou=false; demarrerChrono(q.temps);
 }
 function demarrerChrono(s){
@@ -526,13 +611,13 @@ function demarrerChrono(s){
     if(verrou||document.hidden||partie!==p) return;
     const reste=Math.max(0,p.duree-(performance.now()-p.debut));
     $('#jBar').style.width=(reste/p.duree*100)+'%';
-    $('#jInfo').textContent=`${p.i+1} / ${p.qs.length} · ${Math.ceil(reste/1000)} s`;
+    $('#jInfo').textContent=`${p.nq} / ${p.nbQ} · ${Math.ceil(reste/1000)} s`;
     if(reste<=0) repondre(-1);
   },100);
 }
 function repondre(i){
   if(verrou) return; verrou=true;
-  const p=partie, q=p.qs[p.i];
+  const p=partie, q=p.etapes[p.i].q;
   clearInterval(p.timer);
   const reste=Math.max(0,p.duree-(performance.now()-p.debut));
   const bon=i===q.bonne; let gain=0;
@@ -546,14 +631,13 @@ function repondre(i){
   if(bon){ t.push(`+${gain} points`); if(p.serie>=2) t.push(`Série de ${p.serie} bonnes réponses`); }
   else t.push(`Bonne réponse : ${q.rep[q.bonne]}`);
   if(q.expl) t.push('\n'+q.expl);
-  const dernier=p.i===p.qs.length-1;
   setTimeout(()=>popup({type:bon?'ok':'ko',titre:bon?'Bonne réponse':(i<0?'Temps écoulé':'Faux'),texte:t.join('\n'),
-    boutons:[{label:dernier?'Voir le résultat':'Question suivante',action:()=>{ p.i++; if(p.i>=p.qs.length) fin(); else afficherQuestion(); }}]}),500);
+    boutons:[{label:libelleSuite(p),action:suivant}]}),500);
 }
 function quitter(){
   const p=partie; if(!p) return;
   const enJeu=!verrou; if(enJeu){ verrou=true; p.pause=performance.now(); }
-  popup({titre:'Quitter la partie ?',texte:'Ton score ne sera pas gardé. Tes réponses comptent quand même pour le suivi.',boutons:[
+  popup({titre:'Quitter ?',texte:'Ton score ne sera pas gardé. Tes réponses comptent quand même pour le suivi.',boutons:[
     {label:'Quitter',style:'rouge',action:()=>{ clearInterval(p.timer); partie=null; verrou=true; rendreAccueil(); montrer('accueil'); }},
     {label:'Continuer',style:'sec',action:()=>{ if(enJeu&&partie===p){ p.debut+=performance.now()-p.pause; p.pause=0; verrou=false; } }}]});
 }
@@ -566,22 +650,27 @@ document.addEventListener('visibilitychange',()=>{
   if(!document.hidden&&!partie&&Date.now()-dernierRappel>2*3600e3){ rendreAccueil(); rappel(); }
 });
 function fin(){
-  const p=partie; verrou=true; partie=null;
-  const st=stat(p.quiz.id);
+  const p=partie; verrou=true; partie=null; clearInterval(p.timer);
+  const qz=p.quiz;
+  if(p.mode==='lecon'){
+    rendreAccueil(); montrer('accueil');
+    popup({type:'ok',titre:'Leçon terminée',texte:'Tu as revu toutes les diapos. Prêt pour le quiz ?',boutons:[{label:'Lancer le quiz',action:()=>lancer(qz,'jeu')},{label:'Plus tard',style:'sec'}]});
+    return;
+  }
+  const st=stat(qz.id);
   const record=st.parties>0&&p.score>st.meilleur;
-  const pct=Math.round(p.bonnes/p.qs.length*100);
+  const pct=Math.round(p.bonnes/p.nbQ*100);
   st.parties++; st.meilleur=Math.max(st.meilleur,p.score);
   st.dernier=jour(); st.pcts=(st.pcts||[]).concat(pct).slice(-10);
-  const jouees=new Set(p.qs.map(q=>q.q));
+  const jouees=new Set(p.etapes.filter(e=>e.q).map(e=>e.q.q));
   st.erreurs=[...new Set(st.erreurs.filter(e=>!jouees.has(e)).concat(p.rates))];
   sauver();
   $('#fTitre').textContent=pct===100?'Parfait !':pct>=70?'Bien joué':pct>=40?'Ça avance':'À retravailler';
   $('#fScore').textContent=p.score;
   const j=duJour();
-  $('#fDetail').textContent=`${p.bonnes} / ${p.qs.length} bonnes réponses (${pct} %)\n${p.rates.length} erreur(s) gardée(s) pour « Rejouer mes erreurs »\nRecord : ${st.meilleur}\nAujourd'hui : ${j.q} / ${data.objectif} questions`;
-  const qz=p.quiz;
-  $('#fRejouer').onclick=()=>lancer(qz,false);
-  const be=$('#fErreurs'); be.style.display=p.rates.length?'block':'none'; be.onclick=()=>lancer(qz,true);
+  $('#fDetail').textContent=`${p.bonnes} / ${p.nbQ} bonnes réponses (${pct} %)\n${p.rates.length} erreur(s) gardée(s) pour « Rejouer mes erreurs »\nRecord : ${st.meilleur}\nAujourd'hui : ${j.q} / ${data.objectif} questions`;
+  $('#fRejouer').onclick=()=>lancer(qz,'jeu');
+  const be=$('#fErreurs'); be.style.display=p.rates.length?'block':'none'; be.onclick=()=>lancer(qz,'erreurs');
   rendreAccueil(); montrer('fin');
   const msg=[];
   if(record) msg.push(`Nouveau record : ${p.score} points.`);
