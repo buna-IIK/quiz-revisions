@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Quiz">
+<meta name="theme-color" content="#0b0f1a">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Quiz Révisions</title>
+<style>
+:root{--bg:#0b0f1a;--card:rgba(255,255,255,.07);--line:rgba(255,255,255,.12);--txt:#f2f4f8;--mut:#9aa3b5;--acc:#3b82f6;--c0:#e21b3c;--c1:#1368ce;--c2:#d89e00;--c3:#26890c;--ok:#22c55e;--ko:#ef4444}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:radial-gradient(circle at 20% 0%,#1b2440,var(--bg) 60%) fixed;color:var(--txt);font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom);-webkit-user-select:none;user-select:none;min-height:100dvh}
+button{font-family:inherit;touch-action:manipulation;cursor:pointer}
+.ecran{display:none;min-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));flex-direction:column;gap:14px;padding:16px 0 20px}
+.ecran.actif{display:flex}
+h1{font-size:30px;font-weight:800}
+h2{font-size:21px;font-weight:800}
+.mut{color:var(--mut);font-size:14px}
+.carte{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.btn{border:0;border-radius:16px;padding:15px;font-size:17px;font-weight:700;color:#fff;background:var(--acc);width:100%}
+.btn.sec{background:rgba(255,255,255,.12)}
+.btn.rouge{background:rgba(239,68,68,.18);color:#fca5a5}
+.btn:active,.quiz:active,.rep:active{transform:scale(.97)}
+.rang{display:flex;gap:10px}
+.rang>*{flex:1}
+.entete{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.badge{font-size:12px;font-weight:700;padding:5px 10px;border-radius:99px;background:rgba(239,68,68,.2);color:#fca5a5;display:none}
+.badge.on{display:inline-block}
+#liste{display:flex;flex-direction:column;gap:10px}
+.quiz{text-align:left;color:var(--txt);width:100%;display:flex;flex-direction:column;gap:6px}
+.quiz b{font-size:18px}
+.vide{text-align:center;padding:30px 16px}
+textarea{width:100%;flex:1;min-height:45vh;background:rgba(0,0,0,.35);color:var(--txt);border:1px solid var(--line);border-radius:16px;padding:12px;font:16px/1.4 ui-monospace,Menlo,monospace;-webkit-user-select:text;user-select:text;resize:none}
+.petit{border:0;background:rgba(255,255,255,.12);color:#fff;border-radius:12px;padding:8px 12px;font-weight:700;font-size:14px}
+#jInfo{font-weight:800}
+.barre{height:8px;background:rgba(255,255,255,.1);border-radius:99px;overflow:hidden}
+#jBar{height:100%;width:100%;background:linear-gradient(90deg,#22c55e,#3b82f6)}
+#jQ{font-size:21px;font-weight:800;line-height:1.3;text-align:center}
+#jImg{display:none;justify-content:center;align-items:center;background:#fff;border-radius:18px;padding:8px;height:28vh}
+#jImg img{max-width:100%;max-height:100%;object-fit:contain}
+#jRep{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:auto}
+.rep{border:0;border-radius:18px;min-height:92px;padding:12px;color:#fff;font-size:16px;font-weight:700;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:8px;text-align:left;transition:opacity .25s}
+.rep svg{width:22px;height:22px;flex:none}
+.c0{background:var(--c0)}.c1{background:var(--c1)}.c2{background:var(--c2)}.c3{background:var(--c3)}
+.rep.eteint{opacity:.25}
+.rep.bonne{box-shadow:0 0 0 4px #fff inset}
+.gros{font-size:56px;font-weight:900;text-align:center}
+#fDetail{white-space:pre-line;line-height:1.6}
+#popup{position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;padding:12px 12px calc(12px + env(safe-area-inset-bottom));opacity:0;pointer-events:none;transition:opacity .2s}
+#popup.ouvert{opacity:1;pointer-events:auto}
+.popupBox{width:100%;max-width:480px;max-height:85dvh;overflow:auto;background:#161c2c;border:2px solid var(--line);border-radius:26px;padding:20px;display:flex;flex-direction:column;gap:10px;transform:translateY(40px);transition:transform .25s}
+#popup.ouvert .popupBox{transform:none}
+.popupBox p{white-space:pre-line;line-height:1.45;color:#d6dbe6;margin-bottom:6px}
+.popupBox.ok{border-color:var(--ok)}.popupBox.ok h2{color:var(--ok)}
+.popupBox.ko{border-color:var(--ko)}.popupBox.ko h2{color:var(--ko)}
+#toast{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translate(-50%,-90px);background:#1e2638;border:1px solid var(--line);padding:10px 16px;border-radius:99px;font-weight:700;font-size:14px;transition:transform .3s;z-index:20;white-space:nowrap}
+#toast.on{transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+
+<section id="accueil" class="ecran actif">
+  <div class="entete"><h1>Quiz Révisions</h1><span id="horsLigne" class="badge">Hors ligne</span></div>
+  <p class="mut">Touche un quiz pour jouer.</p>
+  <div id="liste"></div>
+  <div class="rang" style="margin-top:auto">
+    <button class="btn" onclick="montrer('import')">Importer</button>
+    <button class="btn sec" onclick="exporter()">Sauvegarde</button>
+  </div>
+</section>
+
+<section id="import" class="ecran">
+  <div class="entete"><h2>Importer des quiz</h2><button class="petit" onclick="montrer('accueil')">Retour</button></div>
+  <p class="mut">Colle un ou plusieurs blocs QUIZ: ... FIN.</p>
+  <textarea id="zone" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="QUIZ: ..."></textarea>
+  <div class="rang">
+    <button class="btn sec" onclick="coller()">Coller</button>
+    <button class="btn sec" onclick="document.getElementById('zone').value=EXEMPLE">Exemple</button>
+  </div>
+  <button class="btn" onclick="importer()">Importer</button>
+</section>
+
+<section id="jeu" class="ecran">
+  <div class="entete"><button class="petit" onclick="quitter()">Quitter</button><span id="jInfo"></span><span id="jScore" class="petit">0</span></div>
+  <div class="barre"><div id="jBar"></div></div>
+  <p id="jQ"></p>
+  <div id="jImg"></div>
+  <div id="jRep"></div>
+</section>
+
+<section id="fin" class="ecran">
+  <h2 id="fTitre" style="text-align:center"></h2>
+  <div class="gros" id="fScore"></div>
+  <div class="carte" id="fDetail"></div>
+  <div style="margin-top:auto;display:flex;flex-direction:column;gap:10px">
+    <button class="btn" id="fRejouer">Rejouer</button>
+    <button class="btn sec" id="fErreurs">Rejouer mes erreurs</button>
+    <button class="btn sec" onclick="montrer('accueil')">Accueil</button>
+  </div>
+</section>
+
+<div id="popup"><div id="popupBox" class="popupBox"></div></div>
+<div id="toast"></div>
+
+<script>
+const CLE='quizrev_v1';
+const $=s=>document.querySelector(s);
+const attendre=ms=>new Promise(r=>setTimeout(r,ms));
+let data, partie=null, verrou=true;
+
+/* ---------- Exemple ---------- */
+const EXEMPLE=`QUIZ: Exemple - Réseau
+MATIERE: Réseau
+Q: À quelle couche du modèle OSI travaille un switch classique ?
+A: Physique
+B: Liaison de données
+C: Réseau
+D: Transport
+BONNE: B
+IMAGE: svg:osi
+EXPLICATION: Un switch lit les adresses MAC. C'est la couche 2 (Liaison de données).
+Q: Quelle est la taille d'une adresse MAC ?
+A: 4 octets
+B: 6 octets
+C: 8 octets
+D: 16 octets
+BONNE: B
+IMAGE: svg:ethernet
+EXPLICATION: Une adresse MAC fait 48 bits, donc 6 octets.
+Q: Quel port utilise HTTPS par défaut ?
+A: 80
+B: 443
+C: 22
+D: 53
+BONNE: B
+TEMPS: 15
+IMAGE: web:padlock
+EXPLICATION: HTTPS = HTTP chiffré avec TLS, port 443. 80 = HTTP, 22 = SSH, 53 = DNS.
+Q: Dans la connexion TCP en 3 temps, quel est le 2e message ?
+A: SYN
+B: ACK
+C: SYN-ACK
+D: FIN
+BONNE: C
+IMAGE: svg:handshake
+EXPLICATION: Le client envoie SYN, le serveur répond SYN-ACK, le client confirme avec ACK.
+Q: Quel appareil relie le réseau local à Internet ?
+A: Le switch
+B: Le routeur
+BONNE: B
+IMAGE: svg:lan
+EXPLICATION: Le switch relie les PC entre eux dans le LAN. Le routeur fait le lien avec un autre réseau, comme Internet.
+FIN`;
+
+/* ---------- Formes des boutons ---------- */
+const FORMES=[
+ '<svg viewBox="0 0 24 24"><path d="M12 3L22 21H2z" fill="#fff"/></svg>',
+ '<svg viewBox="0 0 24 24"><path d="M12 2L22 12L12 22L2 12z" fill="#fff"/></svg>',
+ '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#fff"/></svg>',
+ '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" fill="#fff"/></svg>'];
+
+/* ---------- Images SVG intégrées ---------- */
+const F='font-family="Arial,sans-serif"';
+function esc(t){return String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function svgTexte(t){return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 160"><rect x="10" y="10" width="380" height="140" rx="18" fill="#e2e8f0"/><text x="200" y="88" font-size="18" font-weight="700" fill="#334155" text-anchor="middle" ${F}>${esc(String(t).slice(0,40))}</text></svg>`;}
+function svgPile(noms,haut){
+  const h=noms.length*44+12;
+  let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 ${h}">`;
+  noms.forEach((t,i)=>{const y=8+i*44;
+    s+=`<rect x="20" y="${y}" width="360" height="38" rx="10" fill="hsl(${215+i*20},65%,${45+i*2}%)"/>`+
+       `<text x="44" y="${y+25}" font-size="17" font-weight="700" fill="#fff" ${F}>${haut-i}</text>`+
+       `<text x="200" y="${y+25}" font-size="17" fill="#fff" text-anchor="middle" ${F}>${t}</text>`;});
+  return s+'</svg>';
+}
+function svgTrame(champs,titre){
+  let x=10,s='';
+  const coul=['#64748b','#2563eb','#0891b2','#7c3aed','#16a34a','#dc2626'];
+  champs.forEach(([nom,taille,l],i)=>{const m=x+(l-4)/2;
+    s+=`<rect x="${x}" y="40" width="${l-4}" height="60" rx="8" fill="${coul[i%coul.length]}"/>`+
+       `<text x="${m}" y="66" font-size="14" font-weight="700" fill="#fff" text-anchor="middle" ${F}>${nom}</text>`+
+       `<text x="${m}" y="88" font-size="12" fill="#fff" text-anchor="middle" ${F}>${taille}</text>`; x+=l;});
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${x+6} 120"><text x="10" y="26" font-size="16" font-weight="700" fill="#0f172a" ${F}>${titre}</text>${s}</svg>`;
+}
+const SVG_LIB={
+  osi:()=>svgPile(['Application','Présentation','Session','Transport','Réseau','Liaison de données','Physique'],7),
+  tcpip:()=>svgPile(['Application','Transport','Internet','Accès réseau'],4),
+  ethernet:()=>svgTrame([['Préambule','8 o',90],['MAC dest.','6 o',90],['MAC source','6 o',100],['Type','2 o',60],['Données','46 à 1500 o',140],['FCS','4 o',60]],'Trame Ethernet II'),
+  handshake:()=>{
+    const fl=(y1,y2,d,t)=>{const a=d>0?90:310,b=d>0?310:90;return `<line x1="${a}" y1="${y1}" x2="${b}" y2="${y2}" stroke="#2563eb" stroke-width="3" marker-end="url(#f)"/><text x="200" y="${(y1+y2)/2-8}" font-size="15" font-weight="700" fill="#0f172a" text-anchor="middle" ${F}>${t}</text>`;};
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260"><defs><marker id="f" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2563eb"/></marker></defs>`+
+      `<text x="90" y="24" font-size="16" font-weight="700" text-anchor="middle" fill="#0f172a" ${F}>Client</text><text x="310" y="24" font-size="16" font-weight="700" text-anchor="middle" fill="#0f172a" ${F}>Serveur</text>`+
+      `<line x1="90" y1="34" x2="90" y2="250" stroke="#94a3b8" stroke-width="3"/><line x1="310" y1="34" x2="310" y2="250" stroke="#94a3b8" stroke-width="3"/>`+
+      fl(60,100,1,'1. SYN')+fl(130,170,-1,'2. SYN-ACK')+fl(200,240,1,'3. ACK')+'</svg>';
+  },
+  lan:()=>{
+    const bt=(x,y,w,t,c)=>`<rect x="${x}" y="${y}" width="${w}" height="44" rx="10" fill="${c}"/><text x="${x+w/2}" y="${y+28}" font-size="15" font-weight="700" fill="#fff" text-anchor="middle" ${F}>${t}</text>`;
+    const tr=(a,b,c,d)=>`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="#475569" stroke-width="3"/>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 200">`+
+      tr(55,42,185,100)+tr(55,158,185,100)+tr(185,100,305,100)+tr(305,100,420,100)+
+      bt(10,20,90,'PC 1','#2563eb')+bt(10,136,90,'PC 2','#2563eb')+bt(140,78,90,'Switch','#0891b2')+bt(260,78,90,'Routeur','#7c3aed')+
+      `<ellipse cx="420" cy="100" rx="52" ry="32" fill="#16a34a"/><text x="420" y="106" font-size="15" font-weight="700" fill="#fff" text-anchor="middle" ${F}>Internet</text></svg>`;
+  }
+};
+function svgData(s){ if(!/xmlns=/.test(s)) s=s.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"'); return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s); }
+
+/* ---------- Images internet (Wikimedia Commons) ---------- */
+async function chercherWeb(mot){
+  const cache=JSON.parse(localStorage.getItem(CLE+'_img')||'{}');
+  if(cache[mot]) return cache[mot];
+  if(!navigator.onLine) return null;
+  const u='https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=10&gsrsearch='+encodeURIComponent(mot)+'&prop=imageinfo&iiprop=url|mime&iiurlwidth=640';
+  try{
+    const ctrl=new AbortController(); setTimeout(()=>ctrl.abort(),6000);
+    const r=await fetch(u,{signal:ctrl.signal}); const j=await r.json();
+    const pages=Object.values((j.query&&j.query.pages)||{}).sort((a,b)=>a.index-b.index);
+    const ii=pages.map(p=>p.imageinfo&&p.imageinfo[0]).find(x=>x&&/image\/(jpeg|png|svg\+xml|webp)/.test(x.mime));
+    if(!ii) return null;
+    const src=ii.thumburl||ii.url;
+    cache[mot]=src; localStorage.setItem(CLE+'_img',JSON.stringify(cache));
+    return src;
+  }catch(e){ return null; }
+}
+async function imageURL(q){
+  if(q.svg) return svgData(q.svg);
+  const s=(q.image||'').trim(); if(!s) return null;
+  const bas=s.toLowerCase();
+  if(bas.startsWith('svg:')){ const f=SVG_LIB[bas.slice(4).trim()]; return svgData(f?f():svgTexte(s.slice(4).trim())); }
+  if(bas.startsWith('web:')) return await chercherWeb(s.slice(4).trim());
+  if(/^https?:\/\//i.test(s)) return s;
+  return await chercherWeb(s);
+}
+async function preparer(qz){
+  if(!navigator.onLine){ popup({type:'ko',titre:'Pas de connexion',texte:'Connecte-toi au wifi puis recommence.'}); return; }
+  const liste=qz.questions.filter(q=>q.image&&!q.image.toLowerCase().startsWith('svg:'));
+  if(!liste.length){ popup({type:'ok',titre:'Déjà prêt',texte:"Ce quiz n'a pas d'image internet. Il marche hors ligne."}); return; }
+  toast('Téléchargement des images...');
+  let ok=0;
+  for(const q of liste){
+    const src=await imageURL(q); if(!src) continue;
+    try{
+      let r; try{ r=await fetch(src,{mode:'cors'}); }catch(e){ r=await fetch(src,{mode:'no-cors'}); }
+      if('caches' in window){ const c=await caches.open('quiz-images'); await c.put(src,r); }
+      ok++;
+    }catch(e){}
+  }
+  popup({type:ok===liste.length?'ok':'ko',titre:'Mode transport',texte:`${ok} / ${liste.length} images prêtes hors ligne.`});
+}
+
+/* ---------- Données ---------- */
+function nouvelId(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+function charger(){
+  try{ const d=JSON.parse(localStorage.getItem(CLE)); if(d&&d.quizzes) return d; }catch(e){}
+  const d={quizzes:[],stats:{}};
+  parser(EXEMPLE).quizzes.forEach(q=>{q.id=nouvelId(); d.quizzes.push(q);});
+  return d;
+}
+function sauver(){ try{ localStorage.setItem(CLE,JSON.stringify(data)); }catch(e){ toast('Stockage plein'); } }
+function stat(id){ return data.stats[id]||(data.stats[id]={parties:0,meilleur:0,erreurs:[]}); }
+function erreursDe(qz){ const st=stat(qz.id); st.erreurs=st.erreurs.filter(e=>qz.questions.some(q=>q.q===e)); return st.erreurs; }
+
+/* ---------- Lecture du format ---------- */
+function parser(texte){
+  const res={quizzes:[],erreurs:[]};
+  let qz=null,q=null;
+  const finQ=()=>{
+    if(!q) return;
+    if(q.rep.length<2) res.erreurs.push(`Ligne ${q.ligne} : il faut au moins A et B.`);
+    else if(q.bonne<0||q.bonne>=q.rep.length) res.erreurs.push(`Ligne ${q.ligne} : BONNE manquante ou fausse.`);
+    else { delete q.ligne; qz.questions.push(q); }
+    q=null;
+  };
+  const finQuiz=()=>{
+    finQ();
+    if(qz){ if(qz.questions.length) res.quizzes.push(qz); else res.erreurs.push(`Quiz "${qz.titre}" : aucune question valide.`); }
+    qz=null;
+  };
+  texte.replace(/\r/g,'').split('\n').forEach((brut,i)=>{
+    const l=brut.trim(), n=i+1;
+    if(!l) return;
+    if(/^FIN\s*:?$/i.test(l)){ if(qz) finQuiz(); return; }
+    const m=l.match(/^([A-Za-zÀ-ÿ]+)\s*:\s*(.*)$/);
+    if(!m){ res.erreurs.push(`Ligne ${n} : pas comprise.`); return; }
+    const cle=m[1].normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase(), val=m[2].trim();
+    if(cle==='QUIZ'){ finQuiz(); qz={titre:val||'Sans titre',matiere:'',questions:[]}; return; }
+    if(!qz){ res.erreurs.push(`Ligne ${n} : QUIZ: manquant avant.`); return; }
+    if(cle==='MATIERE'){ qz.matiere=val; return; }
+    if(cle==='Q'){ finQ(); q={q:val,rep:[],bonne:-1,temps:20,image:'',svg:'',expl:'',ligne:n}; return; }
+    if(!q){ res.erreurs.push(`Ligne ${n} : Q: manquant avant.`); return; }
+    const k='ABCD'.indexOf(cle);
+    if(cle.length===1&&k>=0){ if(k!==q.rep.length) res.erreurs.push(`Ligne ${n} : réponses dans l'ordre A, B, C, D.`); else q.rep.push(val); return; }
+    if(cle==='BONNE'){ q.bonne='ABCD'.indexOf(val.toUpperCase().charAt(0)); return; }
+    if(cle==='TEMPS'){ const t=parseInt(val,10); q.temps=isNaN(t)?20:Math.min(120,Math.max(5,t)); return; }
+    if(cle==='IMAGE'){ q.image=val; return; }
+    if(cle==='SVG'){ q.svg=val; return; }
+    if(cle==='EXPLICATION'){ q.expl=val; return; }
+    res.erreurs.push(`Ligne ${n} : ${m[1]}: inconnu.`);
+  });
+  if(qz){ res.erreurs.push(`Quiz "${qz.titre}" : FIN manquant (importé quand même).`); finQuiz(); }
+  return res;
+}
+function versTexte(qz){
+  const L=[`QUIZ: ${qz.titre}`]; if(qz.matiere) L.push(`MATIERE: ${qz.matiere}`);
+  qz.questions.forEach(q=>{
+    L.push(`Q: ${q.q}`); q.rep.forEach((r,i)=>L.push(`${'ABCD'[i]}: ${r}`)); L.push(`BONNE: ${'ABCD'[q.bonne]}`);
+    if(q.temps!==20) L.push(`TEMPS: ${q.temps}`); if(q.image) L.push(`IMAGE: ${q.image}`);
+    if(q.svg) L.push(`SVG: ${q.svg}`); if(q.expl) L.push(`EXPLICATION: ${q.expl}`);
+  });
+  L.push('FIN'); return L.join('\n');
+}
+
+/* ---------- Interface ---------- */
+function montrer(id){ document.querySelectorAll('.ecran').forEach(e=>e.classList.remove('actif')); $('#'+id).classList.add('actif'); scrollTo(0,0); }
+let tT; function toast(t){ const e=$('#toast'); e.textContent=t; e.classList.add('on'); clearTimeout(tT); tT=setTimeout(()=>e.classList.remove('on'),2200); }
+function popup({titre,texte='',noeud=null,type='',boutons=[{label:'OK'}]}){
+  const box=$('#popupBox'); box.className='popupBox '+type; box.innerHTML='';
+  const h=document.createElement('h2'); h.textContent=titre; box.appendChild(h);
+  if(texte){ const p=document.createElement('p'); p.textContent=texte; box.appendChild(p); }
+  if(noeud) box.appendChild(noeud);
+  boutons.forEach(b=>{ const e=document.createElement('button'); e.className='btn '+(b.style||''); e.textContent=b.label; e.onclick=()=>{ fermerPopup(); if(b.action) b.action(); }; box.appendChild(e); });
+  $('#popup').classList.add('ouvert');
+}
+function fermerPopup(){ $('#popup').classList.remove('ouvert'); }
+function majReseau(){ $('#horsLigne').classList.toggle('on',!navigator.onLine); }
+
+function rendreAccueil(){
+  const l=$('#liste'); l.innerHTML='';
+  if(!data.quizzes.length){ l.innerHTML='<div class="carte vide mut">Aucun quiz. Touche Importer.</div>'; return; }
+  data.quizzes.forEach(qz=>{
+    const st=stat(qz.id), nbE=erreursDe(qz).length;
+    const b=document.createElement('button'); b.className='carte quiz';
+    const t=document.createElement('b'); t.textContent=qz.titre;
+    const m=document.createElement('span'); m.className='mut';
+    m.textContent=[qz.matiere,qz.questions.length+' questions','record '+st.meilleur,nbE?nbE+' erreur(s) à revoir':''].filter(Boolean).join(' · ');
+    b.append(t,m); b.onclick=()=>menuQuiz(qz); l.appendChild(b);
+  });
+}
+function menuQuiz(qz){
+  const st=stat(qz.id), nbE=erreursDe(qz).length;
+  const b=[{label:'Jouer',action:()=>lancer(qz,false)}];
+  if(nbE) b.push({label:`Rejouer mes erreurs (${nbE})`,style:'sec',action:()=>lancer(qz,true)});
+  b.push({label:'Préparer hors ligne',style:'sec',action:()=>preparer(qz)});
+  b.push({label:'Supprimer',style:'rouge',action:()=>popup({type:'ko',titre:'Supprimer ce quiz ?',texte:qz.titre,boutons:[
+    {label:'Oui, supprimer',style:'rouge',action:()=>{ data.quizzes=data.quizzes.filter(x=>x!==qz); delete data.stats[qz.id]; sauver(); rendreAccueil(); toast('Quiz supprimé'); }},
+    {label:'Annuler',style:'sec'}]})});
+  b.push({label:'Annuler',style:'sec'});
+  popup({titre:qz.titre,texte:`${qz.questions.length} questions · ${st.parties} partie(s) · record ${st.meilleur}`,boutons:b});
+}
+
+/* ---------- Import / sauvegarde ---------- */
+async function coller(){ try{ $('#zone').value=await navigator.clipboard.readText(); }catch(e){ toast('Colle à la main (appui long)'); } }
+function importer(){
+  const txt=$('#zone').value;
+  if(!txt.trim()){ toast('Rien à importer'); return; }
+  const r=parser(txt); let nbQ=0;
+  r.quizzes.forEach(qz=>{
+    nbQ+=qz.questions.length;
+    const ancien=data.quizzes.find(x=>x.titre.toLowerCase()===qz.titre.toLowerCase());
+    if(ancien){ ancien.questions=qz.questions; ancien.matiere=qz.matiere; } else { qz.id=nouvelId(); data.quizzes.push(qz); }
+  });
+  sauver(); rendreAccueil();
+  const texte=`${r.quizzes.length} quiz, ${nbQ} questions importés.`+(r.erreurs.length?`\n\nProblèmes (${r.erreurs.length}) :\n- `+r.erreurs.join('\n- '):'');
+  popup({type:r.erreurs.length?'ko':'ok',titre:r.quizzes.length?'Import terminé':'Rien importé',texte,boutons:[{label:'OK',action:()=>{ if(r.quizzes.length){ $('#zone').value=''; montrer('accueil'); } }}]});
+}
+function exporter(){
+  if(!data.quizzes.length){ toast('Aucun quiz'); return; }
+  const txt=data.quizzes.map(versTexte).join('\n\n');
+  const ta=document.createElement('textarea'); ta.value=txt; ta.readOnly=true; ta.style.minHeight='30vh';
+  popup({titre:'Sauvegarde',texte:'Copie ce texte et garde-le (Notes, OneDrive). Tu pourras le réimporter.',noeud:ta,boutons:[
+    {label:'Copier',action:()=>navigator.clipboard.writeText(txt).then(()=>toast('Copié'),()=>toast('Copie impossible'))},
+    {label:'Fermer',style:'sec'}]});
+}
+
+/* ---------- Jeu ---------- */
+function melanger(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function lancer(qz,erreurs){
+  let qs=qz.questions.slice();
+  if(erreurs){ const e=erreursDe(qz); qs=qs.filter(q=>e.includes(q.q)); }
+  if(!qs.length){ popup({titre:'Rien à rejouer',texte:"Tu n'as pas d'erreur sur ce quiz."}); return; }
+  qs=melanger(qs).map(q=>{ const o=melanger(q.rep.map((_,i)=>i)); return {...q,rep:o.map(i=>q.rep[i]),bonne:o.indexOf(q.bonne)}; });
+  partie={quiz:qz,qs,i:0,score:0,serie:0,bonnes:0,rates:[],timer:null,pause:0};
+  partie.imgs=qs.map(q=>imageURL(q));
+  montrer('jeu'); afficherQuestion();
+}
+async function afficherQuestion(){
+  const p=partie, q=p.qs[p.i];
+  verrou=true; clearInterval(p.timer);
+  $('#jInfo').textContent=`${p.i+1} / ${p.qs.length}`;
+  $('#jScore').textContent=p.score;
+  $('#jBar').style.width='100%';
+  $('#jQ').textContent=q.q;
+  const box=$('#jImg'); box.innerHTML=''; box.style.display='none';
+  const rep=$('#jRep'); rep.innerHTML='';
+  q.rep.forEach((t,i)=>{ const b=document.createElement('button'); b.className='rep c'+i; b.innerHTML=FORMES[i]+'<span></span>'; b.querySelector('span').textContent=t; b.onclick=()=>repondre(i); rep.appendChild(b); });
+  const src=await Promise.race([p.imgs[p.i],attendre(4000).then(()=>null)]);
+  if(partie!==p) return;
+  if(src){
+    const img=new Image(); img.alt='';
+    img.onerror=()=>{ img.onerror=null; img.src=svgData(svgTexte('Image indisponible')); };
+    img.src=src; box.appendChild(img); box.style.display='flex';
+  }
+  verrou=false; demarrerChrono(q.temps);
+}
+function demarrerChrono(s){
+  const p=partie; p.debut=performance.now(); p.duree=s*1000; p.pause=0;
+  clearInterval(p.timer);
+  p.timer=setInterval(()=>{
+    if(verrou||document.hidden||partie!==p) return;
+    const reste=Math.max(0,p.duree-(performance.now()-p.debut));
+    $('#jBar').style.width=(reste/p.duree*100)+'%';
+    $('#jInfo').textContent=`${p.i+1} / ${p.qs.length} · ${Math.ceil(reste/1000)} s`;
+    if(reste<=0) repondre(-1);
+  },100);
+}
+function repondre(i){
+  if(verrou) return; verrou=true;
+  const p=partie, q=p.qs[p.i];
+  clearInterval(p.timer);
+  const reste=Math.max(0,p.duree-(performance.now()-p.debut));
+  const bon=i===q.bonne; let gain=0;
+  if(bon){ p.serie++; p.bonnes++; gain=Math.round(500+500*reste/p.duree)+Math.min(p.serie-1,5)*100; p.score+=gain; }
+  else { p.serie=0; p.rates.push(q.q); }
+  $('#jScore').textContent=p.score;
+  [...$('#jRep').children].forEach((b,k)=>{ b.classList.add(k===q.bonne?'bonne':'eteint'); });
+  const t=[];
+  if(bon){ t.push(`+${gain} points`); if(p.serie>=2) t.push(`Série de ${p.serie} bonnes réponses`); }
+  else t.push(`Bonne réponse : ${q.rep[q.bonne]}`);
+  if(q.expl) t.push('\n'+q.expl);
+  const dernier=p.i===p.qs.length-1;
+  setTimeout(()=>popup({type:bon?'ok':'ko',titre:bon?'Bonne réponse':(i<0?'Temps écoulé':'Faux'),texte:t.join('\n'),
+    boutons:[{label:dernier?'Voir le résultat':'Question suivante',action:()=>{ p.i++; if(p.i>=p.qs.length) fin(); else afficherQuestion(); }}]}),500);
+}
+function quitter(){
+  const p=partie; if(!p) return;
+  const enJeu=!verrou; if(enJeu){ verrou=true; p.pause=performance.now(); }
+  popup({titre:'Quitter la partie ?',texte:'Ton score ne sera pas gardé.',boutons:[
+    {label:'Quitter',style:'rouge',action:()=>{ clearInterval(p.timer); partie=null; verrou=true; rendreAccueil(); montrer('accueil'); }},
+    {label:'Continuer',style:'sec',action:()=>{ if(enJeu&&partie===p){ p.debut+=performance.now()-p.pause; p.pause=0; verrou=false; } }}]});
+}
+document.addEventListener('visibilitychange',()=>{
+  if(!partie||verrou) return;
+  if(document.hidden) partie.pause=performance.now();
+  else if(partie.pause){ partie.debut+=performance.now()-partie.pause; partie.pause=0; }
+});
+function fin(){
+  const p=partie; verrou=true;
+  const st=stat(p.quiz.id);
+  const record=st.parties>0&&p.score>st.meilleur;
+  st.parties++; st.meilleur=Math.max(st.meilleur,p.score);
+  const jouees=new Set(p.qs.map(q=>q.q));
+  st.erreurs=[...new Set(st.erreurs.filter(e=>!jouees.has(e)).concat(p.rates))];
+  sauver();
+  const pct=Math.round(p.bonnes/p.qs.length*100);
+  $('#fTitre').textContent=pct===100?'Parfait !':pct>=70?'Bien joué':pct>=40?'Ça avance':'À retravailler';
+  $('#fScore').textContent=p.score;
+  $('#fDetail').textContent=`${p.bonnes} / ${p.qs.length} bonnes réponses (${pct} %)\n${p.rates.length} erreur(s) gardée(s) pour « Rejouer mes erreurs »\nRecord : ${st.meilleur}`;
+  const qz=p.quiz;
+  $('#fRejouer').onclick=()=>lancer(qz,false);
+  const be=$('#fErreurs'); be.style.display=p.rates.length?'block':'none'; be.onclick=()=>lancer(qz,true);
+  rendreAccueil(); montrer('fin');
+  if(record) setTimeout(()=>popup({type:'ok',titre:'Nouveau record',texte:`${p.score} points. Ton ancien record est battu.`}),400);
+}
+
+/* ---------- Démarrage ---------- */
+data=charger(); sauver(); rendreAccueil(); majReseau();
+addEventListener('online',majReseau); addEventListener('offline',majReseau);
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
