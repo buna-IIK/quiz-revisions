@@ -35,6 +35,7 @@ h2{font-size:21px;font-weight:800}
 #liste,#sQuiz{display:flex;flex-direction:column;gap:10px}
 .quiz{text-align:left;color:var(--txt);width:100%;display:flex;flex-direction:column;gap:6px}
 .quiz b{font-size:18px}
+.pmat{align-self:flex-start;font-size:12px;font-weight:800;padding:3px 9px;border-radius:99px}
 .vide{text-align:center;padding:30px 16px}
 .resume{display:flex;align-items:center;gap:12px;cursor:pointer}
 .prog{height:10px;background:rgba(255,255,255,.1);border-radius:99px;overflow:hidden;margin-top:8px}
@@ -69,10 +70,6 @@ textarea{width:100%;flex:1;min-height:45vh;background:rgba(0,0,0,.35);color:var(
 #fDetail{white-space:pre-line;line-height:1.6}
 .champ{width:100%;background:rgba(0,0,0,.35);color:var(--txt);border:1px solid var(--line);border-radius:14px;padding:12px;font-size:24px;font-weight:800;text-align:center;font-family:inherit;-webkit-user-select:text;user-select:text}
 .choix{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
-/* Tableaux de conversion : retour à la ligne au lieu de dépasser */
-#tZone .chaine{flex-wrap:wrap;overflow:visible;row-gap:8px}
-#tZone .chaine .u{min-width:48px;padding:9px 6px;font-size:15px}
-#tZone .chaine .f{padding:0 4px;font-size:11px}
 #popup{position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;padding:12px 12px calc(12px + env(safe-area-inset-bottom));opacity:0;pointer-events:none;transition:opacity .2s}
 #popup.ouvert{opacity:1;pointer-events:auto}
 .popupBox{width:100%;max-width:480px;max-height:85dvh;overflow:auto;background:#161c2c;border:2px solid var(--line);border-radius:26px;padding:20px;display:flex;flex-direction:column;gap:10px;transform:translateY(40px);transition:transform .25s}
@@ -159,6 +156,7 @@ textarea{width:100%;flex:1;min-height:45vh;background:rgba(0,0,0,.35);color:var(
 const CLE='quizrev_v1';
 const $=s=>document.querySelector(s);
 const attendre=ms=>new Promise(r=>setTimeout(r,ms));
+const signal=(nom,detail)=>document.dispatchEvent(new CustomEvent(nom,{detail}));
 let data, partie=null, verrou=true, dernierRappel=0;
 
 /* ---------- Exemple ---------- */
@@ -225,6 +223,23 @@ const FORMES=[
  '<svg viewBox="0 0 24 24"><path d="M12 2L22 12L12 22L2 12z" fill="#fff"/></svg>',
  '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#fff"/></svg>',
  '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" fill="#fff"/></svg>'];
+
+/* ---------- Couleurs des matières ---------- */
+const MATIERES={'maths':'#60a5fa','mathematiques':'#60a5fa','maths de base':'#60a5fa','reseau':'#22d3ee','informatique':'#2dd4bf',
+  'cybersecurite':'#f87171','systemes':'#a3e635','base de donnees':'#fbbf24','python':'#fde047','ia':'#c084fc','cloud':'#7dd3fc',
+  'vocabulaire':'#f472b6','francais':'#fb923c','anglais':'#e879f9','culture generale':'#d6d3d1','mix':'#cbd5e1'};
+const SECOURS=['#fda4af','#fcd34d','#86efac','#93c5fd','#d8b4fe','#5eead4'];
+function couleurMatiere(nom){
+  const k=String(nom||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+  if(MATIERES[k]) return MATIERES[k];
+  let h=0; for(const ch of k) h=(h*31+ch.charCodeAt(0))%997;
+  return SECOURS[h%SECOURS.length];
+}
+function pastille(nom){
+  const c=couleurMatiere(nom), s=document.createElement('span');
+  s.className='pmat'; s.textContent=nom; s.style.color=c; s.style.background=c+'22';
+  return s;
+}
 
 /* ---------- Images SVG intégrées ---------- */
 const F='font-family="Arial,sans-serif"';
@@ -399,9 +414,11 @@ function ouvrirSuivi(){
       m.textContent=`${l1}\n${e} erreur(s) à revoir · record ${st.meilleur}`;
     } else m.textContent='Jamais joué';
     const pr=document.createElement('div'); pr.className='prog'; const pi=document.createElement('div'); pi.style.width=(der||0)+'%'; pr.appendChild(pi);
+    if(qz.matiere) c.append(pastille(qz.matiere));
     c.append(t,m,pr); c.onclick=()=>menuQuiz(qz); sq.appendChild(c);
   });
   montrer('suivi');
+  signal('quiz:suivi');
 }
 function changerObjectif(){
   const box=document.createElement('div');
@@ -509,15 +526,17 @@ function majReseau(){ $('#horsLigne').classList.toggle('on',!navigator.onLine); 
 function rendreAccueil(){
   rendreResume();
   const l=$('#liste'); l.innerHTML='';
-  if(!data.quizzes.length){ l.innerHTML='<div class="carte vide mut">Aucun quiz. Touche Importer.</div>'; return; }
+  if(!data.quizzes.length){ l.innerHTML='<div class="carte vide mut">Aucun quiz. Touche Importer.</div>'; signal('quiz:rendu'); return; }
   data.quizzes.forEach(qz=>{
     const st=stat(qz.id), nbE=erreursDe(qz).length, nbD=nbDiapos(qz);
     const b=document.createElement('button'); b.className='carte quiz';
     const t=document.createElement('b'); t.textContent=qz.titre;
     const m=document.createElement('span'); m.className='mut';
-    m.textContent=[qz.matiere,qz.questions.length+' questions',nbD?nbD+' diapos':'','record '+st.meilleur,nbE?nbE+' erreur(s) à revoir':''].filter(Boolean).join(' · ');
+    m.textContent=[qz.questions.length+' questions',nbD?nbD+' diapos':'','record '+st.meilleur,nbE?nbE+' erreur(s) à revoir':''].filter(Boolean).join(' · ');
+    if(qz.matiere) b.append(pastille(qz.matiere));
     b.append(t,m); b.onclick=()=>menuQuiz(qz); l.appendChild(b);
   });
+  signal('quiz:rendu');
 }
 function menuQuiz(qz){
   const st=stat(qz.id), nbE=erreursDe(qz).length, nbD=nbDiapos(qz);
@@ -551,7 +570,7 @@ function exporter(){
   if(!data.quizzes.length){ toast('Aucun quiz'); return; }
   const txt=data.quizzes.map(versTexte).join('\n\n');
   const ta=document.createElement('textarea'); ta.value=txt; ta.readOnly=true; ta.style.minHeight='30vh';
-  popup({titre:'Sauvegarde',texte:'Copie ce texte et garde-le (Notes, OneDrive). Tu pourras le réimporter.',noeud:ta,boutons:[
+  popup({titre:'Mes quiz',texte:'Copie ce texte pour partager ou réimporter tes quiz.',noeud:ta,boutons:[
     {label:'Copier',action:()=>navigator.clipboard.writeText(txt).then(()=>toast('Copié'),()=>toast('Copie impossible'))},
     {label:'Fermer',style:'sec'}]});
 }
@@ -576,7 +595,7 @@ function lancer(qz,mode){
     });
     if(mode==='jeu') (qz.fin||[]).forEach(d=>etapes.push({d}));
   }
-  partie={quiz:qz,mode,etapes,i:0,nbQ:etapes.filter(e=>e.q).length,nbD:etapes.filter(e=>e.d).length,nq:0,score:0,serie:0,bonnes:0,rates:[],timer:null,pause:0,objAtteint:false};
+  partie={quiz:qz,mode,etapes,i:0,nbQ:etapes.filter(e=>e.q).length,nbD:etapes.filter(e=>e.d).length,nq:0,score:0,serie:0,bonnes:0,rates:[],resultats:[],timer:null,pause:0,objAtteint:false};
   partie.imgs=etapes.map(e=>imageURL(e.q||e.d));
   etape();
 }
@@ -651,6 +670,9 @@ function repondre(i){
   if(bon){ p.serie++; p.bonnes++; vit=pointsVitesse(reste/p.duree); bonus=bonusSerie(p.serie); p.score+=vit+bonus; }
   else { p.serie=0; p.rates.push(q.q); }
   const j=noter(bon);
+  const src=q.src||p.quiz.id;
+  p.resultats.push({src,q:q.q,bon});
+  signal('quiz:reponse',{quiz:src,question:q.q,bon});
   if(j.q===data.objectif){ p.objAtteint=true; toast('Objectif du jour atteint'); }
   $('#jScore').textContent=p.score;
   [...$('#jRep').children].forEach((b,k)=>{ b.classList.add(k===q.bonne?'bonne':'eteint'); });
@@ -687,9 +709,24 @@ function fin(){
     popup({type:'ok',titre:'Leçon terminée',texte:'Tu as revu toutes les diapos. Prêt pour le quiz ?',boutons:[{label:'Lancer le quiz',action:()=>lancer(qz,'jeu')},{label:'Plus tard',style:'sec'}]});
     return;
   }
+  const pct=Math.round(p.bonnes/p.nbQ*100), j=duJour();
+  if(p.mode==='revision'){
+    p.resultats.forEach(r=>{
+      if(!data.quizzes.some(x=>x.id===r.src)) return;
+      const s=stat(r.src); s.erreurs=s.erreurs.filter(e=>e!==r.q); if(!r.bon) s.erreurs.push(r.q);
+    });
+    sauver();
+    $('#fTitre').textContent='Révision terminée';
+    $('#fScore').textContent=p.score;
+    $('#fDetail').textContent=`${p.bonnes} / ${p.nbQ} bonnes réponses (${pct} %)\nRéussies : elles reviendront plus tard.\nRatées : elles reviennent demain.\nAujourd'hui : ${j.q} / ${data.objectif} questions`+(p.objAtteint?'\nObjectif du jour atteint !':'');
+    $('#fRejouer').style.display='none';
+    $('#fErreurs').style.display='none';
+    rendreAccueil(); montrer('fin');
+    setTimeout(()=>signal('quiz:finRevision'),400);
+    return;
+  }
   const st=stat(qz.id);
   const record=st.parties>0&&p.score>st.meilleur;
-  const pct=Math.round(p.bonnes/p.nbQ*100);
   st.parties++; st.meilleur=Math.max(st.meilleur,p.score);
   st.dernier=jour(); st.pcts=(st.pcts||[]).concat(pct).slice(-10);
   const jouees=new Set(p.etapes.filter(e=>e.q).map(e=>e.q.q));
@@ -697,9 +734,8 @@ function fin(){
   sauver();
   $('#fTitre').textContent=pct===100?'Parfait !':pct>=70?'Bien joué':pct>=40?'Ça avance':'À retravailler';
   $('#fScore').textContent=p.score;
-  const j=duJour();
   $('#fDetail').textContent=`${p.bonnes} / ${p.nbQ} bonnes réponses (${pct} %)\n${p.rates.length} erreur(s) gardée(s) pour « Rejouer mes erreurs »\nRecord : ${st.meilleur}\nAujourd'hui : ${j.q} / ${data.objectif} questions`;
-  $('#fRejouer').onclick=()=>lancer(qz,'jeu');
+  const br=$('#fRejouer'); br.style.display='block'; br.onclick=()=>lancer(qz,'jeu');
   const be=$('#fErreurs'); be.style.display=p.rates.length?'block':'none'; be.onclick=()=>lancer(qz,'erreurs');
   rendreAccueil(); montrer('fin');
   const msg=[];
@@ -716,5 +752,6 @@ setTimeout(rappel,600);
 </script>
 <script src="entrainement.js"></script>
 <script src="sauvegarde.js"></script>
+<script src="revision.js"></script>
 </body>
 </html>
