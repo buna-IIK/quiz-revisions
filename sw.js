@@ -1,4 +1,4 @@
-const VERSION='quiz-v6';
+const VERSION='quiz-v7';
 const APP=['./','./index.html','./manifest.webmanifest','./entrainement.js'];
 
 self.addEventListener('install',e=>{
