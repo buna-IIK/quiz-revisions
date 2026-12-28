@@ -95,7 +95,7 @@ textarea{width:100%;flex:1;min-height:45vh;background:rgba(0,0,0,.35);color:var(
   <div id="liste"></div>
   <div class="rang" style="margin-top:auto">
     <button class="btn" onclick="montrer('import')">Importer</button>
-    <button class="btn sec" onclick="exporter()">Sauvegarde</button>
+    <button class="btn sec" onclick="ouvrirSauvegarde()">Sauvegarde</button>
   </div>
 </section>
 
@@ -715,5 +715,6 @@ if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 setTimeout(rappel,600);
 </script>
 <script src="entrainement.js"></script>
+<script src="sauvegarde.js"></script>
 </body>
 </html>
