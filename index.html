@@ -26,7 +26,7 @@ h2{font-size:21px;font-weight:800}
 .btn{border:0;border-radius:16px;padding:15px;font-size:17px;font-weight:700;color:#fff;background:var(--acc);width:100%}
 .btn.sec{background:rgba(255,255,255,.12)}
 .btn.rouge{background:rgba(239,68,68,.18);color:#fca5a5}
-.btn:active,.quiz:active,.rep:active,.resume:active{transform:scale(.97)}
+.btn:active,.quiz:active,.rep:active,.resume:active,.dossier:active{transform:scale(.97)}
 .rang{display:flex;gap:10px}
 .rang>*{flex:1}
 .entete{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -54,6 +54,7 @@ textarea{width:100%;flex:1;min-height:45vh;background:rgba(0,0,0,.35);color:var(
 #jBar{height:100%;width:100%;background:linear-gradient(90deg,#22c55e,#3b82f6)}
 #jQ{font-size:21px;font-weight:800;line-height:1.3;text-align:center}
 #jeu.sansImg #jQ{flex:1;display:flex;align-items:center;justify-content:center;line-height:1.25;padding:10px 4px}
+#jeu.sansImg #jQ>span.jqT{display:block}
 .imgBox{display:none;justify-content:center;align-items:center;background:#fff;border-radius:18px;padding:8px;height:28vh}
 .imgBox img{max-width:100%;max-height:100%;object-fit:contain}
 #dTitre{font-size:27px;line-height:1.25}
@@ -76,6 +77,25 @@ textarea{width:100%;flex:1;min-height:45vh;background:rgba(0,0,0,.35);color:var(
 .champ.ok{border-color:var(--ok);background:rgba(34,197,94,.12)}
 .champ.ko{border-color:var(--ko);background:rgba(239,68,68,.12)}
 .choix{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+/* Classeur */
+.titreClasseur{display:flex;align-items:baseline;justify-content:space-between;margin-top:4px}
+.classeur{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dossier{text-align:left;color:var(--txt);display:flex;flex-direction:column;gap:6px;min-height:118px}
+.dossier svg{width:34px;height:34px}
+.dossier b{font-size:17px;line-height:1.2}
+.chap{display:flex;flex-direction:column;gap:10px}
+.chapTete{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:4px}
+.chapTete b{font-size:18px}
+.formR{display:flex;flex-direction:column;gap:8px}
+.formR .champ{font-size:17px;font-weight:600;text-align:left}
+/* Mise en forme */
+.fw{font-weight:800}.fi{font-style:italic}.fu{text-decoration:underline;text-underline-offset:3px}
+.fh{background:rgba(250,204,21,.3);border-radius:5px;padding:0 4px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.fc{font-family:ui-monospace,Menlo,monospace;background:rgba(255,255,255,.13);border-radius:6px;padding:1px 6px;font-size:.9em}
+.lab{font-weight:800}
+.aideF{width:100%;border-collapse:collapse;font-size:15px}
+.aideF td{padding:8px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+.aideF td:first-child{font-family:ui-monospace,Menlo,monospace;font-size:13px;color:var(--mut);white-space:nowrap}
 #popup{position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;padding:12px 12px calc(12px + env(safe-area-inset-bottom));opacity:0;pointer-events:none;transition:opacity .2s}
 #popup.ouvert{opacity:1;pointer-events:auto}
 .popupBox{width:100%;max-width:480px;max-height:85dvh;overflow:auto;background:#161c2c;border:2px solid var(--line);border-radius:26px;padding:20px;display:flex;flex-direction:column;gap:10px;transform:translateY(40px);transition:transform .25s}
@@ -102,6 +122,12 @@ textarea{width:100%;flex:1;min-height:45vh;background:rgba(0,0,0,.35);color:var(
   </div>
 </section>
 
+<section id="dossier" class="ecran">
+  <div class="entete"><h2 id="dosTitre"></h2><button class="petit" onclick="fermerDossier()">Retour</button></div>
+  <p class="mut" id="dosInfo"></p>
+  <div id="dosZone" style="display:flex;flex-direction:column;gap:14px"></div>
+</section>
+
 <section id="suivi" class="ecran">
   <div class="entete"><h2>Suivi</h2><button class="petit" onclick="rendreAccueil();montrer('accueil')">Retour</button></div>
   <div class="carte"><b id="sJour"></b><div class="prog"><div id="sProg"></div></div>
@@ -119,7 +145,7 @@ textarea{width:100%;flex:1;min-height:45vh;background:rgba(0,0,0,.35);color:var(
 
 <section id="import" class="ecran">
   <div class="entete"><h2>Importer des quiz</h2><button class="petit" onclick="montrer('accueil')">Retour</button></div>
-  <p class="mut">Colle un ou plusieurs blocs QUIZ: ... FIN.</p>
+  <div class="entete"><p class="mut">Colle un ou plusieurs blocs QUIZ: ... FIN.</p><button class="petit" onclick="aideFormat()">Mise en forme</button></div>
   <textarea id="zone" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="QUIZ: ..."></textarea>
   <div class="rang">
     <button class="btn sec" onclick="coller()">Coller</button>
@@ -151,7 +177,7 @@ textarea{width:100%;flex:1;min-height:45vh;background:rgba(0,0,0,.35);color:var(
   <div style="margin-top:auto;display:flex;flex-direction:column;gap:10px">
     <button class="btn" id="fRejouer">Rejouer</button>
     <button class="btn sec" id="fErreurs">Rejouer mes erreurs</button>
-    <button class="btn sec" onclick="rendreAccueil();montrer('accueil')">Accueil</button>
+    <button class="btn sec" onclick="retourClasseur()">Retour</button>
   </div>
 </section>
 
@@ -163,24 +189,26 @@ const CLE='quizrev_v1';
 const $=s=>document.querySelector(s);
 const attendre=ms=>new Promise(r=>setTimeout(r,ms));
 const signal=(nom,detail)=>document.dispatchEvent(new CustomEvent(nom,{detail}));
-let data, partie=null, verrou=true, dernierRappel=0;
+const estActif=id=>$('#'+id).classList.contains('actif');
+let data, partie=null, verrou=true, dernierRappel=0, dossierOuvert=null;
 
 /* ---------- Exemple ---------- */
 const EXEMPLE=`QUIZ: Exemple - Réseau
 MATIERE: Réseau
-DIAPO: Le modèle OSI
-TEXTE: Le modèle OSI découpe la communication réseau en 7 couches.
+CHAPITRE: Les bases
+DIAPO: Le modèle {gras:OSI}
+TEXTE: Le modèle OSI découpe la communication réseau en {gras bleu:7 couches}.
 TEXTE: Chaque couche a un rôle précis.
-TEXTE: Couche 2 (Liaison) : adresses MAC, dans le réseau local.
-TEXTE: Couche 3 (Réseau) : adresses IP, pour aller d'un réseau à un autre.
+TEXTE: Couche 2 (Liaison) : adresses {vert:MAC}, dans le réseau local.
+TEXTE: Couche 3 (Réseau) : adresses {orange:IP}, pour aller d'un réseau à un autre.
 IMAGE: svg:osi
-Q: À quelle couche du modèle OSI travaille un switch classique ?
+Q: À quelle couche du modèle OSI travaille un {gras:switch} classique ?
 A: Physique
 B: Liaison de données
 C: Réseau
 D: Transport
 BONNE: B
-EXPLICATION: Un switch lit les adresses MAC. C'est la couche 2 (Liaison de données).
+EXPLICATION: Un switch lit les adresses {vert:MAC}. C'est la {gras:couche 2} (Liaison de données).
 Q: Quelle est la taille d'une adresse MAC ?
 A: 4 octets
 B: 6 octets
@@ -188,11 +216,11 @@ C: 8 octets
 D: 16 octets
 BONNE: B
 IMAGE: svg:ethernet
-EXPLICATION: Une adresse MAC fait 48 bits, donc 6 octets.
+EXPLICATION: Une adresse MAC fait 48 bits, donc {surligne:6 octets}.
 DIAPO: Les ports
-TEXTE: Un port est un numéro qui indique à quel service parler sur une machine.
+TEXTE: Un {gras:port} est un numéro qui indique à quel service parler sur une machine.
 TEXTE: Exemple : 22 = SSH, 53 = DNS, 80 = HTTP.
-TEXTE: Le S de HTTPS veut dire que la connexion est chiffrée avec TLS.
+TEXTE: Attention : le S de HTTPS veut dire que la connexion est {surligne:chiffrée} avec TLS.
 Q: Quel port utilise HTTPS par défaut ?
 A: 80
 B: 443
@@ -201,10 +229,10 @@ D: 53
 BONNE: B
 TEMPS: 15
 IMAGE: svg:https
-EXPLICATION: HTTPS = HTTP chiffré avec TLS, port 443. 80 = HTTP, 22 = SSH, 53 = DNS.
+EXPLICATION: HTTPS = HTTP chiffré avec TLS, port {gras vert:443}. 80 = HTTP, 22 = SSH, 53 = DNS.
 Q: Quel service traduit un nom de domaine en adresse IP ? (sigle)
 REPONSE: DNS
-EXPLICATION: Le DNS (Domain Name System) traduit un nom comme www.exemple.fr en adresse IP. Il utilise le port 53.
+EXPLICATION: Le DNS (Domain Name System) traduit un nom comme www.exemple.fr en adresse IP. Pour le tester : {code:nslookup www.exemple.fr}
 Q: Dans la connexion TCP en 3 temps, quel est le 2e message ?
 A: SYN
 B: ACK
@@ -212,17 +240,17 @@ C: SYN-ACK
 D: FIN
 BONNE: C
 IMAGE: svg:handshake
-EXPLICATION: Le client envoie SYN, le serveur répond SYN-ACK, le client confirme avec ACK.
+EXPLICATION: Le client envoie SYN, le serveur répond {gras:SYN-ACK}, le client confirme avec ACK.
 Q: Quel appareil remplace le "?" sur le schéma ?
 A: Un switch
 B: Un routeur
 BONNE: B
 IMAGE: svg:lan-mystere
-EXPLICATION: Le switch relie les PC entre eux dans le LAN. Le routeur fait le lien avec un autre réseau, comme Internet.
+EXPLICATION: Le switch relie les PC entre eux dans le LAN. Le {gras:routeur} fait le lien avec un autre réseau, comme Internet.
 DIAPO: À retenir
-TEXTE: Switch = couche 2, il lit les adresses MAC.
-TEXTE: Routeur = couche 3, il relie des réseaux différents.
-TEXTE: HTTP = 80, HTTPS = 443, SSH = 22, DNS = 53.
+TEXTE: Switch = {gras:couche 2}, il lit les adresses MAC.
+TEXTE: Routeur = {gras:couche 3}, il relie des réseaux différents.
+TEXTE: HTTP = 80, HTTPS = {vert:443}, SSH = 22, DNS = 53.
 TEXTE: TCP ouvre une connexion en 3 temps : SYN, SYN-ACK, ACK.
 MOT: protocole
 DEF: Ensemble de règles que deux machines suivent pour communiquer.
@@ -252,6 +280,52 @@ function pastille(nom){
   const c=couleurMatiere(nom), s=document.createElement('span');
   s.className='pmat'; s.textContent=nom; s.style.color=c; s.style.background=c+'22';
   return s;
+}
+
+/* ---------- Mise en forme : {gras:mot}, {rouge:mot}, {gras rouge:mot} ---------- */
+const STYLES={gras:'fw',italique:'fi',souligne:'fu',surligne:'fh',code:'fc',
+  rouge:'#f87171',vert:'#4ade80',bleu:'#60a5fa',jaune:'#facc15',orange:'#fb923c',violet:'#c084fc',rose:'#f472b6',cyan:'#22d3ee',gris:'#9aa3b5'};
+const RE_STYLE=/\{([A-Za-zÀ-ÿ ]+):([^{}]*)\}/g;
+const cleStyle=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function appliquerStyles(t,f){
+  let avant;
+  do{
+    avant=t;
+    t=t.replace(RE_STYLE,(tout,noms,txt)=>{
+      const L=noms.trim().split(/\s+/).map(cleStyle);
+      return L.every(n=>n in STYLES)?f(L,txt):tout;
+    });
+  }while(t!==avant);
+  return t;
+}
+function formater(t){
+  return appliquerStyles(esc(t),(L,txt)=>{
+    const cls=L.filter(n=>STYLES[n][0]!=='#').map(n=>STYLES[n]);
+    const coul=L.filter(n=>STYLES[n][0]==='#').map(n=>STYLES[n]).pop();
+    return `<span${cls.length?` class="${cls.join(' ')}"`:''}${coul?` style="color:${coul}"`:''}>${txt}</span>`;
+  });
+}
+const brut=t=>appliquerStyles(String(t||''),(L,txt)=>txt);
+const LABELS=[[/^Exemples?\s*:/i,'#4ade80'],[/^Astuces?\s*:/i,'#facc15'],[/^Attention\s*:/i,'#f87171'],[/^(À|A) retenir\s*:/i,'#60a5fa'],[/^Définition\s*:/i,'#c084fc']];
+function ligneDiapo(l){
+  const h=formater(l);
+  for(const [re,c] of LABELS){
+    const m=h.match(re);
+    if(m) return `<span class="lab" style="color:${c}">${m[0]}</span>`+h.slice(m[0].length);
+  }
+  return h;
+}
+function aideFormat(){
+  const ex=[['{gras:mot}','Gras'],['{rouge:mot}','Couleurs : rouge, vert, bleu, jaune, orange, violet, rose, cyan, gris'],
+    ['{surligne:mot}','Surligné'],['{souligne:mot}','Souligné'],['{italique:mot}','Italique'],['{code:ipconfig}','Commande'],
+    ['{gras rouge:mot}','Plusieurs styles à la fois'],['Exemple : ...','Début de ligne coloré dans une diapo. Aussi : Astuce, Attention, À retenir, Définition']];
+  const t=document.createElement('table'); t.className='aideF';
+  ex.forEach(([code,lib])=>{
+    const tr=t.insertRow(), a=tr.insertCell(), b=tr.insertCell();
+    a.textContent=code;
+    b.innerHTML=(code.startsWith('{')?formater(code):ligneDiapo(code))+`<br><span class="mut">${esc(lib)}</span>`;
+  });
+  popup({titre:'Mise en forme',texte:'Marche dans les titres et textes des diapos, les questions et les explications. Pas dans les réponses A, B, C, D.',noeud:t});
 }
 
 /* ---------- Réponses à taper ---------- */
@@ -499,16 +573,17 @@ function parser(texte){
     }
     qz=null; d=null; w=null; cur=''; attente=[];
   };
-  texte.replace(/\r/g,'').split('\n').forEach((brut,i)=>{
-    const l=brut.trim(), n=i+1;
+  texte.replace(/\r/g,'').split('\n').forEach((brutL,i)=>{
+    const l=brutL.trim(), n=i+1;
     if(!l) return;
     if(/^FIN\s*:?$/i.test(l)){ if(qz) finQuiz(); return; }
     const m=l.match(/^([A-Za-zÀ-ÿ]+)\s*:\s*(.*)$/);
     if(!m){ res.erreurs.push(`Ligne ${n} : pas comprise.`); return; }
     const cle=m[1].normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase(), val=m[2].trim();
-    if(cle==='QUIZ'){ finQuiz(); qz={titre:val||'Sans titre',matiere:'',questions:[],fin:[],mots:[]}; return; }
+    if(cle==='QUIZ'){ finQuiz(); qz={titre:val||'Sans titre',matiere:'',chapitre:'',questions:[],fin:[],mots:[]}; return; }
     if(!qz){ res.erreurs.push(`Ligne ${n} : QUIZ: manquant avant.`); return; }
     if(cle==='MATIERE'){ qz.matiere=val; return; }
+    if(cle==='CHAPITRE'){ qz.chapitre=val; return; }
     if(cle==='DIAPO'){ finQ(); d={titre:val||'Diapo',lignes:[],image:'',svg:''}; attente.push(d); cur='d'; return; }
     if(cle==='TEXTE'){ if(cur!=='d'){ res.erreurs.push(`Ligne ${n} : TEXTE: sans DIAPO: avant.`); return; } d.lignes.push(val); return; }
     if((cle==='IMAGE'||cle==='SVG')&&cur==='d'){ if(cle==='IMAGE') d.image=val; else d.svg=val; return; }
@@ -541,7 +616,7 @@ function diapoTexte(d,L){
   if(d.image) L.push(`IMAGE: ${d.image}`); if(d.svg) L.push(`SVG: ${d.svg}`);
 }
 function versTexte(qz){
-  const L=[`QUIZ: ${qz.titre}`]; if(qz.matiere) L.push(`MATIERE: ${qz.matiere}`);
+  const L=[`QUIZ: ${qz.titre}`]; if(qz.matiere) L.push(`MATIERE: ${qz.matiere}`); if(qz.chapitre) L.push(`CHAPITRE: ${qz.chapitre}`);
   qz.questions.forEach(q=>{
     (q.avant||[]).forEach(d=>diapoTexte(d,L));
     L.push(`Q: ${q.q}`);
@@ -562,10 +637,10 @@ function versTexte(qz){
 /* ---------- Interface ---------- */
 function montrer(id){ document.querySelectorAll('.ecran').forEach(e=>e.classList.remove('actif')); $('#'+id).classList.add('actif'); scrollTo(0,0); }
 let tT; function toast(t){ const e=$('#toast'); e.textContent=t; e.classList.add('on'); clearTimeout(tT); tT=setTimeout(()=>e.classList.remove('on'),2200); }
-function popup({titre,texte='',noeud=null,type='',boutons=[{label:'OK'}]}){
+function popup({titre,texte='',noeud=null,type='',riche=false,boutons=[{label:'OK'}]}){
   const box=$('#popupBox'); box.className='popupBox '+type; box.innerHTML='';
   const h=document.createElement('h2'); h.textContent=titre; box.appendChild(h);
-  if(texte){ const p=document.createElement('p'); p.textContent=texte; box.appendChild(p); }
+  if(texte){ const p=document.createElement('p'); if(riche) p.innerHTML=formater(texte); else p.textContent=texte; box.appendChild(p); }
   if(noeud) box.appendChild(noeud);
   boutons.forEach(b=>{ const e=document.createElement('button'); e.className='btn '+(b.style||''); e.textContent=b.label; e.onclick=()=>{ fermerPopup(); if(b.action) b.action(); }; box.appendChild(e); });
   $('#popup').classList.add('ouvert');
@@ -573,32 +648,127 @@ function popup({titre,texte='',noeud=null,type='',boutons=[{label:'OK'}]}){
 function fermerPopup(){ $('#popup').classList.remove('ouvert'); }
 function majReseau(){ $('#horsLigne').classList.toggle('on',!navigator.onLine); }
 
+/* ---------- Classeur ---------- */
+const SANS_MAT='Sans matière', SANS_CHAP='Sans chapitre';
+const matiereDe=qz=>(qz.matiere||'').trim()||SANS_MAT;
+const chapitreDe=qz=>(qz.chapitre||'').trim()||SANS_CHAP;
+function grouper(liste,cle){
+  const m=new Map();
+  liste.forEach(qz=>{ const k=cle(qz); if(!m.has(k)) m.set(k,[]); m.get(k).push(qz); });
+  return [...m.entries()];
+}
+function dossiers(){ return grouper(data.quizzes,matiereDe).sort((a,b)=>(a[0]===SANS_MAT)-(b[0]===SANS_MAT)||a[0].localeCompare(b[0],'fr')); }
+function chapitres(liste){ return grouper(liste,chapitreDe).sort((a,b)=>(a[0]===SANS_CHAP)-(b[0]===SANS_CHAP)); }
+const iconeDossier=c=>`<svg viewBox="0 0 24 24"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4H10l2 2.5h6.5A2.5 2.5 0 0 1 21 9v8.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z" fill="${c}"/></svg>`;
+function carteQuiz(qz,avecMatiere){
+  const st=stat(qz.id), nbE=erreursDe(qz).length, nbD=nbDiapos(qz), nbM=(qz.mots||[]).length;
+  const b=document.createElement('button'); b.className='carte quiz';
+  const t=document.createElement('b'); t.textContent=qz.titre;
+  const m=document.createElement('span'); m.className='mut';
+  m.textContent=[qz.questions.length+' questions',nbD?nbD+' diapos':'',nbM?nbM+' mots':'','record '+st.meilleur,nbE?nbE+' erreur(s) à revoir':''].filter(Boolean).join(' · ');
+  if(avecMatiere&&qz.matiere) b.append(pastille(qz.matiere));
+  b.append(t,m); b.onclick=()=>menuQuiz(qz);
+  return b;
+}
 function rendreAccueil(){
   rendreResume();
   const l=$('#liste'); l.innerHTML='';
   if(!data.quizzes.length){ l.innerHTML='<div class="carte vide mut">Aucun quiz. Touche Importer.</div>'; signal('quiz:rendu'); return; }
-  data.quizzes.forEach(qz=>{
-    const st=stat(qz.id), nbE=erreursDe(qz).length, nbD=nbDiapos(qz), nbM=(qz.mots||[]).length;
-    const b=document.createElement('button'); b.className='carte quiz';
-    const t=document.createElement('b'); t.textContent=qz.titre;
+  const tete=document.createElement('div'); tete.className='titreClasseur';
+  tete.innerHTML=`<h2>Classeur</h2><span class="mut">${data.quizzes.length} quiz</span>`;
+  const g=document.createElement('div'); g.className='classeur';
+  dossiers().forEach(([nom,qs])=>{
+    const c=couleurMatiere(nom);
+    const nbC=chapitres(qs).filter(([k])=>k!==SANS_CHAP).length;
+    const nbE=qs.reduce((s,qz)=>s+erreursDe(qz).length,0);
+    const b=document.createElement('button'); b.className='carte dossier';
+    b.innerHTML=iconeDossier(nom===SANS_MAT?'#64748b':c);
+    const t=document.createElement('b'); t.textContent=nom; t.style.color=nom===SANS_MAT?'var(--mut)':c;
     const m=document.createElement('span'); m.className='mut';
-    m.textContent=[qz.questions.length+' questions',nbD?nbD+' diapos':'',nbM?nbM+' mots':'','record '+st.meilleur,nbE?nbE+' erreur(s) à revoir':''].filter(Boolean).join(' · ');
-    if(qz.matiere) b.append(pastille(qz.matiere));
-    b.append(t,m); b.onclick=()=>menuQuiz(qz); l.appendChild(b);
+    m.textContent=[qs.length+' quiz',nbC?nbC+' chap.':'',nbE?nbE+' erreur(s)':''].filter(Boolean).join(' · ');
+    b.append(t,m); b.onclick=()=>ouvrirDossier(nom);
+    g.appendChild(b);
   });
+  l.append(tete,g);
+  if(dossierOuvert&&estActif('dossier')) rendreDossier();
   signal('quiz:rendu');
+}
+function ouvrirDossier(nom){ dossierOuvert=nom; rendreDossier(); montrer('dossier'); }
+function fermerDossier(){ dossierOuvert=null; rendreAccueil(); montrer('accueil'); }
+function rendreDossier(){
+  const nom=dossierOuvert, qs=data.quizzes.filter(qz=>matiereDe(qz)===nom), c=couleurMatiere(nom);
+  $('#dosTitre').textContent=nom; $('#dosTitre').style.color=nom===SANS_MAT?'':c;
+  $('#dosInfo').textContent=`${qs.length} quiz · ${qs.reduce((s,qz)=>s+qz.questions.length,0)} questions`;
+  const z=$('#dosZone'); z.innerHTML='';
+  chapitres(qs).forEach(([chap,L])=>{
+    const bloc=document.createElement('div'); bloc.className='chap';
+    const tete=document.createElement('div'); tete.className='chapTete';
+    const t=document.createElement('b'); t.textContent=chap; t.style.color=chap===SANS_CHAP?'var(--mut)':c;
+    tete.appendChild(t);
+    const n=L.reduce((s,qz)=>s+qz.questions.length,0);
+    if(L.length>1&&n>=4){
+      const b=document.createElement('button'); b.className='petit'; b.textContent='Tout mélanger';
+      b.onclick=()=>melangerChapitre(nom,chap); tete.appendChild(b);
+    }
+    bloc.appendChild(tete);
+    L.forEach(qz=>bloc.appendChild(carteQuiz(qz,false)));
+    z.appendChild(bloc);
+  });
+}
+function melangerChapitre(nom,chap){
+  const L=data.quizzes.filter(qz=>matiereDe(qz)===nom&&chapitreDe(qz)===chap);
+  if(!L.length){ retourClasseur(); return; }
+  const qs=melanger(L.flatMap(qz=>qz.questions.map(q=>({...q,src:qz.id,avant:[]})))).slice(0,20);
+  lancer({id:'__melange',titre:chap===SANS_CHAP?nom:chap,questions:qs,fin:[],relancer:()=>melangerChapitre(nom,chap)},'melange');
+}
+function retourClasseur(){
+  rendreAccueil();
+  if(dossierOuvert&&data.quizzes.some(qz=>matiereDe(qz)===dossierOuvert)){ rendreDossier(); montrer('dossier'); }
+  else { dossierOuvert=null; montrer('accueil'); }
+}
+function rangerQuiz(qz){
+  const box=document.createElement('div'); box.className='formR';
+  const titre=t=>{ const p=document.createElement('p'); p.className='mut'; p.textContent=t; return p; };
+  const champ=(val,ph)=>{ const i=document.createElement('input'); i.className='champ'; i.value=val||''; i.placeholder=ph; i.setAttribute('autocomplete','off'); return i; };
+  const iMat=champ(qz.matiere,'Matière (ex. Maths)');
+  const iChap=champ(qz.chapitre,'Chapitre (facultatif)');
+  const pMat=document.createElement('div'); pMat.className='choix';
+  const pChap=document.createElement('div'); pChap.className='choix';
+  dossiers().map(([n])=>n).filter(n=>n!==SANS_MAT).forEach(n=>{
+    const b=document.createElement('button'); b.className='petit'; b.textContent=n; b.style.color=couleurMatiere(n);
+    b.onclick=()=>{ iMat.value=n; majChap(); }; pMat.appendChild(b);
+  });
+  function majChap(){
+    pChap.innerHTML='';
+    const m=iMat.value.trim()||SANS_MAT;
+    const vus=[...new Set(data.quizzes.filter(x=>matiereDe(x)===m).map(x=>(x.chapitre||'').trim()).filter(Boolean))];
+    vus.forEach(c=>{ const b=document.createElement('button'); b.className='petit'; b.textContent=c; b.onclick=()=>{ iChap.value=c; }; pChap.appendChild(b); });
+  }
+  iMat.addEventListener('input',majChap); majChap();
+  box.append(titre('Matière (le dossier)'),pMat,iMat,titre('Chapitre (dans le dossier)'),pChap,iChap);
+  popup({titre:'Ranger : '+qz.titre,noeud:box,boutons:[
+    {label:'Ranger',action:()=>{
+      qz.matiere=iMat.value.trim(); qz.chapitre=iChap.value.trim(); sauver();
+      toast('Rangé dans '+matiereDe(qz)+(qz.chapitre?' > '+qz.chapitre:''));
+      if(estActif('dossier')) ouvrirDossier(matiereDe(qz));
+      else if(estActif('suivi')) ouvrirSuivi();
+      else rendreAccueil();
+    }},
+    {label:'Annuler',style:'sec'}]});
 }
 function menuQuiz(qz){
   const st=stat(qz.id), nbE=erreursDe(qz).length, nbD=nbDiapos(qz);
   const b=[{label:'Jouer',action:()=>lancer(qz,'jeu')}];
   if(nbE) b.push({label:`Rejouer mes erreurs (${nbE})`,style:'sec',action:()=>lancer(qz,'erreurs')});
   if(nbD) b.push({label:`Revoir les diapos (${nbD})`,style:'sec',action:()=>lancer(qz,'lecon')});
+  b.push({label:'Ranger dans le classeur',style:'sec',action:()=>rangerQuiz(qz)});
   b.push({label:'Préparer hors ligne',style:'sec',action:()=>preparer(qz)});
   b.push({label:'Supprimer',style:'rouge',action:()=>popup({type:'ko',titre:'Supprimer ce quiz ?',texte:qz.titre,boutons:[
-    {label:'Oui, supprimer',style:'rouge',action:()=>{ data.quizzes=data.quizzes.filter(x=>x!==qz); delete data.stats[qz.id]; sauver(); rendreAccueil(); montrer('accueil'); toast('Quiz supprimé'); }},
+    {label:'Oui, supprimer',style:'rouge',action:()=>{ data.quizzes=data.quizzes.filter(x=>x!==qz); delete data.stats[qz.id]; sauver(); retourClasseur(); toast('Quiz supprimé'); }},
     {label:'Annuler',style:'sec'}]})});
   b.push({label:'Annuler',style:'sec'});
-  popup({titre:qz.titre,texte:`${qz.questions.length} questions${nbD?` · ${nbD} diapos`:''} · ${st.parties} partie(s) · record ${st.meilleur}`,boutons:b});
+  const ou=`Classeur : ${matiereDe(qz)}${qz.chapitre?' > '+qz.chapitre:''}`;
+  popup({titre:qz.titre,texte:`${qz.questions.length} questions${nbD?` · ${nbD} diapos`:''} · ${st.parties} partie(s) · record ${st.meilleur}\n${ou}`,boutons:b});
 }
 
 /* ---------- Import ---------- */
@@ -610,7 +780,11 @@ function importer(){
   r.quizzes.forEach(qz=>{
     nbQ+=qz.questions.length; nbD+=nbDiapos(qz); nbM+=qz.mots.length;
     const ancien=data.quizzes.find(x=>x.titre.toLowerCase()===qz.titre.toLowerCase());
-    if(ancien){ ancien.questions=qz.questions; ancien.matiere=qz.matiere; ancien.fin=qz.fin; ancien.mots=qz.mots; } else { qz.id=nouvelId(); data.quizzes.push(qz); }
+    if(ancien){
+      ancien.questions=qz.questions; ancien.fin=qz.fin; ancien.mots=qz.mots;
+      if(qz.matiere) ancien.matiere=qz.matiere;
+      if(qz.chapitre) ancien.chapitre=qz.chapitre;
+    } else { qz.id=nouvelId(); data.quizzes.push(qz); }
   });
   sauver(); rendreAccueil();
   const texte=`${r.quizzes.length} quiz, ${nbQ} questions, ${nbD} diapos, ${nbM} mots importés.`+(r.erreurs.length?`\n\nProblèmes (${r.erreurs.length}) :\n- `+r.erreurs.join('\n- '):'');
@@ -665,9 +839,9 @@ async function afficherDiapo(d){
   const p=partie, idx=p.i; verrou=true; clearInterval(p.timer);
   const rang=p.etapes.slice(0,idx+1).filter(e=>e.d).length;
   $('#dInfo').textContent=`Diapo ${rang} / ${p.nbD}`;
-  $('#dTitre').textContent=d.titre;
+  $('#dTitre').innerHTML=formater(d.titre);
   const t=$('#dTexte'); t.innerHTML='';
-  d.lignes.forEach(l=>{ const e=document.createElement('p'); e.textContent=l; t.appendChild(e); });
+  d.lignes.forEach(l=>{ const e=document.createElement('p'); e.innerHTML=ligneDiapo(l); t.appendChild(e); });
   t.style.display=d.lignes.length?'block':'none';
   const box=$('#dImg'); box.innerHTML=''; box.style.display='none';
   const s=$('#dSuite'); s.textContent=p.etapes[idx+1]&&p.etapes[idx+1].q?'Compris, à la question':libelleSuite(p); s.onclick=suivant;
@@ -687,9 +861,9 @@ async function afficherQuestion(q){
   const aImage=!!(q.image||q.svg);
   $('#jeu').classList.toggle('sansImg',!aImage&&!q.saisie);
   $('#jeu').classList.toggle('modeSaisie',!!q.saisie);
-  const lg=q.q.length;
+  const lg=brut(q.q).length;
   $('#jQ').style.fontSize=aImage?'':(lg<50?'34px':lg<90?'30px':'26px');
-  $('#jQ').textContent=q.q;
+  $('#jQ').innerHTML=`<span class="jqT">${formater(q.q)}</span>`;
   const box=$('#jImg'); box.innerHTML=''; box.style.display='none';
   const rep=$('#jRep'); rep.innerHTML=''; rep.className='';
   let champ=null;
@@ -703,8 +877,8 @@ async function afficherQuestion(q){
     f.onsubmit=ev=>{ ev.preventDefault(); repondreSaisie(champ.value,false); };
     rep.appendChild(f);
   } else {
-    if(q.rep.some(t=>t.length>40)) rep.className='long';
-    q.rep.forEach((t,i)=>{ const b=document.createElement('button'); b.className='rep c'+i; b.innerHTML=FORMES[i]+'<span></span>'; b.querySelector('span').textContent=t; b.onclick=()=>repondre(i); rep.appendChild(b); });
+    if(q.rep.some(t=>brut(t).length>40)) rep.className='long';
+    q.rep.forEach((t,i)=>{ const b=document.createElement('button'); b.className='rep c'+i; b.innerHTML=FORMES[i]+'<span></span>'; b.querySelector('span').textContent=brut(t); b.onclick=()=>repondre(i); rep.appendChild(b); });
   }
   montrer('jeu');
   const src=await Promise.race([p.imgs[idx],attendre(4000).then(()=>null)]);
@@ -735,7 +909,7 @@ function repondre(i){
   const p=partie, q=p.etapes[p.i].q;
   clearInterval(p.timer);
   [...$('#jRep').children].forEach((b,k)=>{ b.classList.add(k===q.bonne?'bonne':'eteint'); });
-  conclure(p,q,i===q.bonne,i<0,`Bonne réponse : ${q.rep[q.bonne]}`);
+  conclure(p,q,i===q.bonne,i<0,`Bonne réponse : ${brut(q.rep[q.bonne])}`);
 }
 function repondreSaisie(texte,tempsFini){
   if(verrou) return;
@@ -766,7 +940,7 @@ function conclure(p,q,bon,tempsFini,texteKo){
   }
   else t.push(texteKo);
   if(q.expl) t.push('\n'+q.expl);
-  setTimeout(()=>popup({type:bon?'ok':'ko',titre:bon?'Bonne réponse':(tempsFini?'Temps écoulé':'Faux'),texte:t.join('\n'),
+  setTimeout(()=>popup({type:bon?'ok':'ko',titre:bon?'Bonne réponse':(tempsFini?'Temps écoulé':'Faux'),texte:t.join('\n'),riche:true,
     boutons:[{label:libelleSuite(p),action:suivant}]}),500);
 }
 function quitter(){
@@ -774,7 +948,7 @@ function quitter(){
   const c=$('#jRep input'); if(c) c.blur();
   const enJeu=!verrou; if(enJeu){ verrou=true; p.pause=performance.now(); }
   popup({titre:'Quitter ?',texte:'Ton score ne sera pas gardé. Tes réponses comptent quand même pour le suivi.',boutons:[
-    {label:'Quitter',style:'rouge',action:()=>{ clearInterval(p.timer); partie=null; verrou=true; rendreAccueil(); montrer('accueil'); }},
+    {label:'Quitter',style:'rouge',action:()=>{ clearInterval(p.timer); partie=null; verrou=true; retourClasseur(); }},
     {label:'Continuer',style:'sec',action:()=>{ if(enJeu&&partie===p){ p.debut+=performance.now()-p.pause; p.pause=0; verrou=false; } }}]});
 }
 document.addEventListener('visibilitychange',()=>{
@@ -789,14 +963,14 @@ function fin(){
   const p=partie; verrou=true; partie=null; clearInterval(p.timer);
   const qz=p.quiz;
   if(p.mode==='lecon'){
-    rendreAccueil(); montrer('accueil');
+    retourClasseur();
     popup({type:'ok',titre:'Leçon terminée',texte:'Tu as revu toutes les diapos. Prêt pour le quiz ?',boutons:[{label:'Lancer le quiz',action:()=>lancer(qz,'jeu')},{label:'Plus tard',style:'sec'}]});
     return;
   }
   const pct=Math.round(p.bonnes/p.nbQ*100), j=duJour();
   const br=$('#fRejouer'), be=$('#fErreurs');
-  if(p.mode==='revision'||p.mode==='libre'){
-    if(p.mode==='revision'){
+  if(p.mode==='revision'||p.mode==='libre'||p.mode==='melange'){
+    if(p.mode!=='libre'){
       p.resultats.forEach(r=>{
         if(!data.quizzes.some(x=>x.id===r.src)) return;
         const s=stat(r.src); s.erreurs=s.erreurs.filter(e=>e!==r.q); if(!r.bon) s.erreurs.push(r.q);
@@ -807,6 +981,7 @@ function fin(){
     $('#fScore').textContent=p.score;
     const L=[`${p.bonnes} / ${p.nbQ} bonnes réponses (${pct} %)`];
     if(p.mode==='revision') L.push('Réussies : elles reviendront plus tard.','Ratées : elles reviennent demain.');
+    if(p.mode==='melange') L.push('Tes erreurs sont gardées dans chaque quiz.');
     L.push(`Aujourd'hui : ${j.q} / ${data.objectif} questions`);
     if(p.objAtteint) L.push('Objectif du jour atteint !');
     $('#fDetail').textContent=L.join('\n');
