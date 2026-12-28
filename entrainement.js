@@ -5,7 +5,6 @@ const CLE_E='quizrev_ent';
 const TOUTES=[2,3,4,5,6,7,8,9,10,11,12];
 
 /* ---------- Couleurs ---------- */
-const VERT='#22c55e', ORANGE='#f59e0b', ROUGE='#ef4444';
 const MULT='#60a5fa', CONV='#e879f9';
 const GROUPES=[
  {nom:'Maths',c:'#60a5fa',pal:['#2563eb','#0891b2','#4f46e5']},
@@ -95,8 +94,7 @@ css.textContent=`
 .puce{--pc:var(--acc);border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--txt);border-radius:99px;padding:8px 12px;font-weight:700;font-size:14px}
 .puce.g{border-color:var(--pc)}
 .puce.on{background:var(--pc);border-color:var(--pc);color:#0b0f1a}
-.carteEnt{border-left:4px solid var(--bc)}
-.carteEnt>b{color:var(--bc)}
+.titreEnt{color:var(--bc)}
 .grille2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .grille2 .btn{font-size:15px;padding:13px 8px}
 .groupe{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;margin-top:10px}
@@ -144,10 +142,9 @@ document.head.appendChild(css);
 el('popup').insertAdjacentHTML('beforebegin',`
 <section id="ent" class="ecran">
   <div class="entete"><h2>Entraînement</h2><button class="petit" onclick="E.retour()">Retour</button></div>
-  <div class="carte carteEnt" style="--bc:${MULT}"><b>Multiplications</b>
+  <div class="carte"><b class="titreEnt" style="--bc:${MULT}">Multiplications</b>
     <p class="mut" style="margin-top:6px">Tables à travailler :</p>
     <div class="puces" id="eTables"></div>
-    <p class="mut" style="font-size:12px;margin:-4px 0 10px">Le trait sous chaque table montre ta maîtrise : <span class="stat-v">vert acquis</span>, <span class="stat-o">orange moyen</span>, <span style="color:#fca5a5">rouge à revoir</span>.</p>
     <div class="grille2">
       <button class="btn" onclick="E.mult('serie')">Série de 20</button>
       <button class="btn sec" onclick="E.mult('chrono')">Chrono 60 s</button>
@@ -156,7 +153,7 @@ el('popup').insertAdjacentHTML('beforebegin',`
     </div>
     <p class="mut" id="eMultInfo" style="margin-top:10px"></p>
   </div>
-  <div class="carte carteEnt" style="--bc:${CONV}"><b>Conversions</b>
+  <div class="carte"><b class="titreEnt" style="--bc:${CONV}">Conversions</b>
     <div id="eConv"></div>
     <p class="mut" style="margin-top:10px">Type d'exercice :</p>
     <div class="puces" id="eType"></div>
@@ -190,9 +187,8 @@ el('popup').insertAdjacentHTML('beforebegin',`
 
 /* Carte sur l'accueil */
 const carteAcc=document.createElement('div');
-carteAcc.className='carte resume carteEnt';
-carteAcc.style.setProperty('--bc',MULT);
-carteAcc.innerHTML='<div style="flex:1"><b style="color:#60a5fa">Entraînement</b><div class="mut">Multiplications et conversions</div></div><span class="petit">Ouvrir</span>';
+carteAcc.className='carte resume';
+carteAcc.innerHTML=`<div style="flex:1"><b class="titreEnt" style="--bc:${MULT}">Entraînement</b><div class="mut">Multiplications et conversions</div></div><span class="petit">Ouvrir</span>`;
 carteAcc.onclick=()=>ouvrir();
 el('liste').before(carteAcc);
 
@@ -217,25 +213,14 @@ function puce(txt,on,action,couleur,bordure){
   if(couleur) b.style.setProperty('--pc',couleur);
   b.textContent=txt; b.onclick=action; return b;
 }
-function maitriseTable(n){
-  let v=0,vus=0;
-  for(let b=2;b<=12;b++){ const c=couleur(st.faits[cle(n,b)]); if(c) vus++; if(c==='v') v++; }
-  if(!vus) return '';
-  const r=v/11;
-  return r>=.8?VERT:r>=.4?ORANGE:ROUGE;
-}
 function rendre(){
   const t=el('eTables'); t.innerHTML='';
   t.appendChild(puce('Toutes',st.tables.length===TOUTES.length,()=>{ st.tables=TOUTES.slice(); garde(); rendre(); },MULT));
-  TOUTES.forEach(n=>{
-    const b=puce(String(n),st.tables.includes(n),()=>{
-      if(st.tables.includes(n)){ if(st.tables.length>1) st.tables=st.tables.filter(x=>x!==n); }
-      else st.tables.push(n);
-      st.tables.sort((x,y)=>x-y); garde(); rendre();
-    },MULT);
-    const c=maitriseTable(n); if(c) b.style.boxShadow=`inset 0 -4px 0 ${c}`;
-    t.appendChild(b);
-  });
+  TOUTES.forEach(n=>t.appendChild(puce(String(n),st.tables.includes(n),()=>{
+    if(st.tables.includes(n)){ if(st.tables.length>1) st.tables=st.tables.filter(x=>x!==n); }
+    else st.tables.push(n);
+    st.tables.sort((x,y)=>x-y); garde(); rendre();
+  },MULT)));
   let acq=0,vus=0;
   for(let a=2;a<=12;a++) for(let b=a;b<=12;b++){ const c=couleur(st.faits[cle(a,b)]); if(c) vus++; if(c==='v') acq++; }
   el('eMultInfo').innerHTML=`<span class="stat-v">Acquis : ${acq} / 66</span> · <span class="stat-b">Vus : ${vus} / 66</span> · <span class="stat-o">Record chrono : ${st.recordChrono}</span>`;
@@ -381,10 +366,10 @@ function tableaux(){
         html+='</div>';
       });
       html+='<div class="notes">'+c.notes.map(n=>`<p class="mut ${classeNote(n)}">${n}</p>`).join('')+'</div>';
-      const d=document.createElement('div'); d.className='carte'; d.style.borderLeft=`4px solid ${g.c}`; d.innerHTML=html; z.appendChild(d);
+      const d=document.createElement('div'); d.className='carte'; d.innerHTML=html; z.appendChild(d);
     });
     if(g.nom==='Physique'){
-      const d=document.createElement('div'); d.className='carte'; d.style.borderLeft=`4px solid ${g.c}`;
+      const d=document.createElement('div'); d.className='carte';
       d.innerHTML=`<b style="color:${g.c}">Températures</b><div class="notes"><p class="mut n-att">Attention : ce n'est pas une multiplication, on ajoute ou on enlève 273,15.</p><p class="mut">°C vers K : + 273,15. K vers °C : - 273,15.</p><p class="mut n-ex">Exemple : 20 °C = 293,15 K.</p></div>`;
       z.appendChild(d);
     }
