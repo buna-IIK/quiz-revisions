@@ -3,7 +3,22 @@
 const el=id=>document.getElementById(id);
 const CLE_E='quizrev_ent';
 const TOUTES=[2,3,4,5,6,7,8,9,10,11,12];
-const GROUPES=['Maths','Info','Physique','Chimie'];
+
+/* ---------- Couleurs ---------- */
+const VERT='#22c55e', ORANGE='#f59e0b', ROUGE='#ef4444';
+const MULT='#60a5fa', CONV='#e879f9';
+const GROUPES=[
+ {nom:'Maths',c:'#60a5fa',pal:['#2563eb','#0891b2','#4f46e5']},
+ {nom:'Info',c:'#c084fc',pal:['#7c3aed','#a21caf','#6d28d9']},
+ {nom:'Physique',c:'#fb923c',pal:['#ea580c','#dc2626','#b45309']},
+ {nom:'Chimie',c:'#34d399',pal:['#059669','#0d9488','#15803d']}];
+const grp=nom=>GROUPES.find(g=>g.nom===nom);
+const FACTEURS=[[10,'#22d3ee','× 10'],[100,'#facc15','× 100'],[1000,'#f472b6','× 1 000'],[1024,'#a3e635','× 1 024']];
+const AUTRE='#f87171';
+const couleurFacteur=f=>{ const x=FACTEURS.find(([v])=>v===f); return x?x[1]:AUTRE; };
+const classeNote=n=>/^(Attention|Piège)/.test(n)?'n-att':/^Exemple/.test(n)?'n-ex':'';
+
+/* ---------- Données ---------- */
 function defaut(){ return {tables:[2,3,4,5,6,7,8,9],faits:{},recordChrono:0,cats:['long','masse','cap','octet'],type:'mixte',erreursConv:[]}; }
 let st=defaut();
 try{ const s=JSON.parse(localStorage.getItem(CLE_E)); if(s) st=Object.assign(defaut(),s); }catch(e){}
@@ -77,45 +92,62 @@ const cat=id=>CATS.find(c=>c.id===id);
 const css=document.createElement('style');
 css.textContent=`
 .puces{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px}
-.puce{border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--txt);border-radius:99px;padding:8px 12px;font-weight:700;font-size:14px}
-.puce.on{background:var(--acc);border-color:var(--acc)}
+.puce{--pc:var(--acc);border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--txt);border-radius:99px;padding:8px 12px;font-weight:700;font-size:14px}
+.puce.g{border-color:var(--pc)}
+.puce.on{background:var(--pc);border-color:var(--pc);color:#0b0f1a}
+.carteEnt{border-left:4px solid var(--bc)}
+.carteEnt>b{color:var(--bc)}
 .grille2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .grille2 .btn{font-size:15px;padding:13px 8px}
-.groupe{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#93c5fd;margin-top:10px}
+.groupe{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;margin-top:10px}
+.stat-v{color:#4ade80}.stat-b{color:#60a5fa}.stat-o{color:#fbbf24}
 #xBar{height:100%;width:100%;background:linear-gradient(90deg,#22c55e,#3b82f6)}
 .xQ{font-size:48px;font-weight:900;text-align:center;line-height:1.15;margin-top:6px}
+.xop{color:#fbbf24}
+.us{color:#fbbf24}.uc{color:#67e8f9}
 .ops{display:none}
 .op{border:2px solid var(--line);background:rgba(255,255,255,.08);color:#fff;border-radius:16px;font-size:30px;font-weight:900;padding:6px}
-.op.on{background:var(--acc);border-color:var(--acc)}
-.xRep{min-height:64px;border-radius:18px;background:rgba(0,0,0,.35);border:2px solid var(--line);font-size:32px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 10px;text-align:center}
-.xRep.ok{border-color:var(--ok)}.xRep.ko{border-color:var(--ko)}
+.op.fois.on{background:#16a34a;border-color:#16a34a}
+.op.div.on{background:#ea580c;border-color:#ea580c}
+.xRep{min-height:64px;border-radius:18px;background:rgba(0,0,0,.35);border:2px solid var(--line);font-size:32px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 10px;text-align:center}
+.xRep.ok{border-color:var(--ok);background:rgba(34,197,94,.12)}
+.xRep.ko{border-color:var(--ko);background:rgba(239,68,68,.12)}
 .xMsg{min-height:48px;text-align:center;font-weight:700;line-height:1.35;white-space:pre-line}
 .xMsg.ok{color:#86efac}.xMsg.ko{color:#fca5a5}
 .pave{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:auto}
 .pave button{border:0;border-radius:16px;min-height:58px;font-size:24px;font-weight:800;color:#fff;background:rgba(255,255,255,.12);touch-action:manipulation}
-.pave button:active{transform:scale(.95);background:rgba(255,255,255,.22)}
+.pave button:active{transform:scale(.95);filter:brightness(1.3)}
 .pave .zero{grid-column:span 2}
 .pave .valider{grid-column:span 2;background:var(--acc)}
+.pave .eff{background:rgba(239,68,68,.28)}
+.pave .sym{background:rgba(250,204,21,.2)}
 .gm{width:100%;border-collapse:separate;border-spacing:3px;table-layout:fixed}
 .gm th{font-size:13px;color:var(--mut);font-weight:800;height:26px}
-.gm th[data-t]{color:#93c5fd;cursor:pointer}
+.gm th.sel{color:#60a5fa}
+.gm th[data-t]{cursor:pointer}
 .gm td{height:26px;border-radius:6px;background:rgba(255,255,255,.08);cursor:pointer}
 .gm td.r{background:#ef4444}.gm td.o{background:#f59e0b}.gm td.v{background:#22c55e}
 .legende{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--mut)}
 .legende i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:5px;vertical-align:-1px}
-.chaine{display:flex;align-items:center;overflow-x:auto;padding:8px 0}
-.chaine .u{min-width:56px;padding:10px 6px;border-radius:12px;background:#1d4ed8;text-align:center;font-weight:800;flex:none}
-.chaine .f{flex:none;font-size:12px;color:#93c5fd;font-weight:800;padding:0 6px;text-align:center;line-height:1.3}
-.notes p{margin-top:6px;line-height:1.4}`;
+.legendeF{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pill{font-size:12px;font-weight:800;padding:4px 8px;border-radius:8px;border:1px solid currentColor}
+#tZone .chaine{display:flex;align-items:center;flex-wrap:wrap;row-gap:8px;overflow:visible;padding:8px 0}
+#tZone .chaine .u{min-width:48px;padding:9px 6px;border-radius:12px;text-align:center;font-weight:800;font-size:15px;flex:none;color:#fff}
+#tZone .chaine .u.base{box-shadow:0 0 0 3px #fff inset}
+#tZone .chaine .f{flex:none;font-size:11px;font-weight:800;padding:3px 6px;margin:0 4px;border-radius:8px;border:1px solid currentColor;text-align:center;line-height:1.25}
+.notes p{margin-top:6px;line-height:1.4}
+.notes .n-att{color:#fca5a5}
+.notes .n-ex{color:#86efac}`;
 document.head.appendChild(css);
 
 /* ---------- Écrans ---------- */
 el('popup').insertAdjacentHTML('beforebegin',`
 <section id="ent" class="ecran">
   <div class="entete"><h2>Entraînement</h2><button class="petit" onclick="E.retour()">Retour</button></div>
-  <div class="carte"><b>Multiplications</b>
+  <div class="carte carteEnt" style="--bc:${MULT}"><b>Multiplications</b>
     <p class="mut" style="margin-top:6px">Tables à travailler :</p>
     <div class="puces" id="eTables"></div>
+    <p class="mut" style="font-size:12px;margin:-4px 0 10px">Le trait sous chaque table montre ta maîtrise : <span class="stat-v">vert acquis</span>, <span class="stat-o">orange moyen</span>, <span style="color:#fca5a5">rouge à revoir</span>.</p>
     <div class="grille2">
       <button class="btn" onclick="E.mult('serie')">Série de 20</button>
       <button class="btn sec" onclick="E.mult('chrono')">Chrono 60 s</button>
@@ -124,7 +156,7 @@ el('popup').insertAdjacentHTML('beforebegin',`
     </div>
     <p class="mut" id="eMultInfo" style="margin-top:10px"></p>
   </div>
-  <div class="carte"><b>Conversions</b>
+  <div class="carte carteEnt" style="--bc:${CONV}"><b>Conversions</b>
     <div id="eConv"></div>
     <p class="mut" style="margin-top:10px">Type d'exercice :</p>
     <div class="puces" id="eType"></div>
@@ -140,27 +172,27 @@ el('popup').insertAdjacentHTML('beforebegin',`
   <div class="barre"><div id="xBar"></div></div>
   <p id="xConsigne" class="mut" style="text-align:center;font-size:16px"></p>
   <div id="xQ" class="xQ"></div>
-  <div id="xOps" class="rang ops"><button class="op" data-op="×">×</button><button class="op" data-op="÷">÷</button></div>
+  <div id="xOps" class="rang ops"><button class="op fois" data-op="×">×</button><button class="op div" data-op="÷">÷</button></div>
   <div id="xRep" class="xRep"></div>
   <div id="xMsg" class="xMsg"></div>
   <div id="xPave" class="pave"></div>
 </section>
 <section id="entGrille" class="ecran">
   <div class="entete"><h2>Grille de maîtrise</h2><button class="petit" onclick="E.ouvrir()">Retour</button></div>
-  <p class="mut">Touche une case pour voir le calcul. Touche un nombre à gauche pour voir toute sa table.</p>
+  <p class="mut">Touche une case pour voir le calcul. Touche un nombre à gauche pour voir toute sa table. <span class="stat-b">En bleu : les tables que tu travailles.</span></p>
   <div class="legende"><span><i style="background:#22c55e"></i>Acquis</span><span><i style="background:#f59e0b"></i>Moyen</span><span><i style="background:#ef4444"></i>À revoir</span><span><i style="background:rgba(255,255,255,.15)"></i>Pas vu</span></div>
   <table class="gm" id="gTable"></table>
 </section>
 <section id="entTab" class="ecran">
   <div class="entete"><h2>Tableaux</h2><button class="petit" onclick="E.ouvrir()">Retour</button></div>
-  <div class="carte"><b>La règle</b><p class="mut" style="margin-top:6px">Vers une unité plus petite (vers la droite) : on multiplie.<br>Vers une unité plus grande (vers la gauche) : on divise.</p></div>
   <div id="tZone" style="display:flex;flex-direction:column;gap:12px"></div>
 </section>`);
 
 /* Carte sur l'accueil */
 const carteAcc=document.createElement('div');
-carteAcc.className='carte resume';
-carteAcc.innerHTML='<div style="flex:1"><b>Entraînement</b><div class="mut">Multiplications et conversions</div></div><span class="petit">Ouvrir</span>';
+carteAcc.className='carte resume carteEnt';
+carteAcc.style.setProperty('--bc',MULT);
+carteAcc.innerHTML='<div style="flex:1"><b style="color:#60a5fa">Entraînement</b><div class="mut">Multiplications et conversions</div></div><span class="petit">Ouvrir</span>';
 carteAcc.onclick=()=>ouvrir();
 el('liste').before(carteAcc);
 
@@ -168,7 +200,10 @@ el('liste').before(carteAcc);
 const pave=el('xPave');
 ['7','8','9','⌫','4','5','6',',','1','2','3','000','0','OK'].forEach(k=>{
   const b=document.createElement('button'); b.textContent=k; b.dataset.k=k;
-  if(k==='0') b.className='zero'; if(k==='OK') b.className='valider';
+  if(k==='0') b.className='zero';
+  else if(k==='OK') b.className='valider';
+  else if(k==='⌫') b.className='eff';
+  else if(k===','||k==='000') b.className='sym';
   b.onclick=()=>touche(k); pave.appendChild(b);
 });
 const toucheEl=k=>[...pave.children].find(b=>b.dataset.k===k);
@@ -176,29 +211,45 @@ document.querySelectorAll('#xOps .op').forEach(b=>b.onclick=()=>setOp(b.dataset.
 
 /* ---------- Accueil de l'entraînement ---------- */
 function ouvrir(){ rendre(); montrer('ent'); }
-function puce(txt,on,action){ const b=document.createElement('button'); b.className='puce'+(on?' on':''); b.textContent=txt; b.onclick=action; return b; }
+function puce(txt,on,action,couleur,bordure){
+  const b=document.createElement('button');
+  b.className='puce'+(on?' on':'')+(bordure?' g':'');
+  if(couleur) b.style.setProperty('--pc',couleur);
+  b.textContent=txt; b.onclick=action; return b;
+}
+function maitriseTable(n){
+  let v=0,vus=0;
+  for(let b=2;b<=12;b++){ const c=couleur(st.faits[cle(n,b)]); if(c) vus++; if(c==='v') v++; }
+  if(!vus) return '';
+  const r=v/11;
+  return r>=.8?VERT:r>=.4?ORANGE:ROUGE;
+}
 function rendre(){
   const t=el('eTables'); t.innerHTML='';
-  t.appendChild(puce('Toutes',st.tables.length===TOUTES.length,()=>{ st.tables=TOUTES.slice(); garde(); rendre(); }));
-  TOUTES.forEach(n=>t.appendChild(puce(String(n),st.tables.includes(n),()=>{
-    if(st.tables.includes(n)){ if(st.tables.length>1) st.tables=st.tables.filter(x=>x!==n); }
-    else st.tables.push(n);
-    st.tables.sort((x,y)=>x-y); garde(); rendre();
-  })));
+  t.appendChild(puce('Toutes',st.tables.length===TOUTES.length,()=>{ st.tables=TOUTES.slice(); garde(); rendre(); },MULT));
+  TOUTES.forEach(n=>{
+    const b=puce(String(n),st.tables.includes(n),()=>{
+      if(st.tables.includes(n)){ if(st.tables.length>1) st.tables=st.tables.filter(x=>x!==n); }
+      else st.tables.push(n);
+      st.tables.sort((x,y)=>x-y); garde(); rendre();
+    },MULT);
+    const c=maitriseTable(n); if(c) b.style.boxShadow=`inset 0 -4px 0 ${c}`;
+    t.appendChild(b);
+  });
   let acq=0,vus=0;
   for(let a=2;a<=12;a++) for(let b=a;b<=12;b++){ const c=couleur(st.faits[cle(a,b)]); if(c) vus++; if(c==='v') acq++; }
-  el('eMultInfo').textContent=`Acquis : ${acq} / 66 · Vus : ${vus} / 66 · Record chrono : ${st.recordChrono}`;
+  el('eMultInfo').innerHTML=`<span class="stat-v">Acquis : ${acq} / 66</span> · <span class="stat-b">Vus : ${vus} / 66</span> · <span class="stat-o">Record chrono : ${st.recordChrono}</span>`;
   const z=el('eConv'); z.innerHTML='';
   GROUPES.forEach(g=>{
-    const h=document.createElement('div'); h.className='groupe'; h.textContent=g; z.appendChild(h);
+    const h=document.createElement('div'); h.className='groupe'; h.style.color=g.c; h.textContent=g.nom; z.appendChild(h);
     const p=document.createElement('div'); p.className='puces';
-    CATS.filter(c=>c.g===g).forEach(c=>p.appendChild(puce(c.nom,st.cats.includes(c.id),()=>{
+    CATS.filter(c=>c.g===g.nom).forEach(c=>p.appendChild(puce(c.nom,st.cats.includes(c.id),()=>{
       st.cats=st.cats.includes(c.id)?st.cats.filter(x=>x!==c.id):st.cats.concat(c.id); garde(); rendre();
-    })));
+    },g.c,true)));
     z.appendChild(p);
   });
   const ty=el('eType'); ty.innerHTML='';
-  [['facteur','Par quoi multiplier ?'],['calcul','Convertir une valeur'],['mixte','Les deux']].forEach(([v,l])=>ty.appendChild(puce(l,st.type===v,()=>{ st.type=v; garde(); rendre(); })));
+  [['facteur','Par quoi multiplier ?'],['calcul','Convertir une valeur'],['mixte','Les deux']].forEach(([v,l])=>ty.appendChild(puce(l,st.type===v,()=>{ st.type=v; garde(); rendre(); },CONV)));
   el('eErr').textContent=`Mes erreurs (${st.erreursConv.length})`;
 }
 
@@ -235,8 +286,9 @@ function multLancer(mode){
 }
 function grille(){
   const T=el('gTable');
-  let h='<tr><th>×</th>'+TOUTES.map(n=>`<th>${n}</th>`).join('')+'</tr>';
-  TOUTES.forEach(a=>{ h+=`<tr><th data-t="${a}">${a}</th>`+TOUTES.map(b=>`<td class="${couleur(st.faits[cle(a,b)])}" data-a="${a}" data-b="${b}"></td>`).join('')+'</tr>'; });
+  const sel=n=>st.tables.includes(n)?' class="sel"':'';
+  let h='<tr><th>×</th>'+TOUTES.map(n=>`<th${sel(n)}>${n}</th>`).join('')+'</tr>';
+  TOUTES.forEach(a=>{ h+=`<tr><th data-t="${a}"${sel(a)}>${a}</th>`+TOUTES.map(b=>`<td class="${couleur(st.faits[cle(a,b)])}" data-a="${a}" data-b="${b}"></td>`).join('')+'</tr>'; });
   T.innerHTML=h;
   T.onclick=ev=>{
     const td=ev.target.closest('td'), th=ev.target.closest('th[data-t]');
@@ -302,21 +354,38 @@ function correction(c){
 }
 function tableaux(){
   const z=el('tZone'); z.innerHTML='';
+  const regleC=document.createElement('div'); regleC.className='carte';
+  regleC.innerHTML='<b>La règle</b><p class="mut" style="margin-top:6px">Vers une unité plus petite (vers la droite) : <span style="color:#4ade80;font-weight:800">on multiplie</span>.<br>Vers une unité plus grande (vers la gauche) : <span style="color:#fb923c;font-weight:800">on divise</span>.</p>';
+  z.appendChild(regleC);
+  const lg=document.createElement('div'); lg.className='carte';
+  lg.innerHTML='<b>Les couleurs</b><div class="legendeF">'+
+    FACTEURS.map(([,c,t])=>`<span class="pill" style="color:${c};background:${c}22">${t}</span>`).join('')+
+    `<span class="pill" style="color:${AUTRE};background:${AUTRE}22">Autre (× 8, × 24, × 60...)</span></div>`+
+    '<p class="mut" style="margin-top:8px">Unité avec un cadre blanc : l\'unité de base (m, g, L, o, s...).</p>'+
+    '<p class="mut" style="margin-top:4px">Deux couleurs de cases dans un tableau : deux familles d\'unités différentes.</p>';
+  z.appendChild(lg);
   GROUPES.forEach(g=>{
-    const h=document.createElement('h2'); h.textContent=g; z.appendChild(h);
-    CATS.filter(c=>c.g===g).forEach(c=>{
-      let html=`<b>${c.nom}</b>`;
-      c.ch.forEach(ch=>{
+    const h=document.createElement('h2'); h.textContent=g.nom; h.style.color=g.c; z.appendChild(h);
+    CATS.filter(c=>c.g===g.nom).forEach(c=>{
+      let html=`<b style="color:${g.c}">${c.nom}</b>`;
+      c.ch.forEach((ch,ci)=>{
+        const fond=g.pal[ci%g.pal.length];
         html+='<div class="chaine">';
-        ch.forEach((u,i)=>{ html+=`<div class="u">${u}</div>`; if(i<ch.length-1) html+=`<div class="f">× ${fmt(propre(c.u[u]/c.u[ch[i+1]]))}<br>→</div>`; });
+        ch.forEach((u,i)=>{
+          html+=`<div class="u${c.u[u]===1?' base':''}" style="background:${fond}">${u}</div>`;
+          if(i<ch.length-1){
+            const f=propre(c.u[u]/c.u[ch[i+1]]), col=couleurFacteur(f);
+            html+=`<div class="f" style="color:${col};background:${col}22">× ${fmt(f)}<br>→</div>`;
+          }
+        });
         html+='</div>';
       });
-      html+='<div class="notes">'+c.notes.map(n=>`<p class="mut">${n}</p>`).join('')+'</div>';
-      const d=document.createElement('div'); d.className='carte'; d.innerHTML=html; z.appendChild(d);
+      html+='<div class="notes">'+c.notes.map(n=>`<p class="mut ${classeNote(n)}">${n}</p>`).join('')+'</div>';
+      const d=document.createElement('div'); d.className='carte'; d.style.borderLeft=`4px solid ${g.c}`; d.innerHTML=html; z.appendChild(d);
     });
-    if(g==='Physique'){
-      const d=document.createElement('div'); d.className='carte';
-      d.innerHTML='<b>Températures</b><div class="notes"><p class="mut">Ce n\'est pas une multiplication : on ajoute ou on enlève 273,15.</p><p class="mut">°C vers K : + 273,15. K vers °C : - 273,15.</p><p class="mut">Exemple : 20 °C = 293,15 K.</p></div>';
+    if(g.nom==='Physique'){
+      const d=document.createElement('div'); d.className='carte'; d.style.borderLeft=`4px solid ${g.c}`;
+      d.innerHTML=`<b style="color:${g.c}">Températures</b><div class="notes"><p class="mut n-att">Attention : ce n'est pas une multiplication, on ajoute ou on enlève 273,15.</p><p class="mut">°C vers K : + 273,15. K vers °C : - 273,15.</p><p class="mut n-ex">Exemple : 20 °C = 293,15 K.</p></div>`;
       z.appendChild(d);
     }
   });
@@ -349,10 +418,21 @@ function suivante(){
   if(ex.mode==='chrono'){ if(ex.restant<=0) return terminer(false); ex.cur=multAuHasard(ex.cur); }
   else { if(!ex.file.length) return terminer(false); ex.cur=ex.file.shift(); }
   ex.saisie=''; ex.op=null; ex.attente=false; ex.t0=performance.now();
-  const c=ex.cur, q=el('xQ');
-  if(c.kind==='mult'){ el('xConsigne').textContent='Calcule'; q.textContent=`${c.a} × ${c.b}`; q.style.fontSize='52px'; }
-  else if(c.type==='facteur'){ el('xConsigne').textContent='Pour convertir, je fais :'; q.textContent=`${c.a} → ${c.b}`; q.style.fontSize='40px'; }
-  else { el('xConsigne').textContent='Convertis'; q.textContent=`${fmt(c.v)} ${c.a} = ? ${c.b}`; q.style.fontSize='32px'; }
+  const c=ex.cur, q=el('xQ'), cons=el('xConsigne');
+  if(c.kind==='mult'){
+    cons.textContent='Calcule';
+    q.innerHTML=`${c.a} <span class="xop">×</span> ${c.b}`; q.style.fontSize='52px';
+  } else {
+    const C=cat(c.cat), g=grp(C.g);
+    const etiquette=`<span style="color:${g.c};font-weight:800">${C.nom}</span> · `;
+    if(c.type==='facteur'){
+      cons.innerHTML=etiquette+'Pour convertir, je fais :';
+      q.innerHTML=`<span class="us">${c.a}</span> → <span class="uc">${c.b}</span>`; q.style.fontSize='40px';
+    } else {
+      cons.innerHTML=etiquette+'Convertis';
+      q.innerHTML=`${fmt(c.v)} <span class="us">${c.a}</span> = ? <span class="uc">${c.b}</span>`; q.style.fontSize='32px';
+    }
+  }
   el('xOps').style.display=(c.kind==='conv'&&c.type==='facteur')?'flex':'none';
   majOps(); majRep();
   el('xMsg').textContent=''; el('xMsg').className='xMsg';
@@ -366,11 +446,12 @@ function suivante(){
   el('xScore').textContent=ex.bons;
 }
 function majRep(){
-  const c=ex.cur, s=ex.saisie?groupe(ex.saisie):'?';
-  let t=s;
-  if(c.kind==='conv'&&c.type==='facteur') t=`${ex.op||'?'} ${s}`;
-  else if(c.kind==='conv') t=`${s} ${c.b}`;
-  el('xRep').textContent=t;
+  const c=ex.cur, s=ex.saisie?groupe(ex.saisie):'?', r=el('xRep');
+  if(c.kind==='conv'&&c.type==='facteur'){
+    const o=ex.op?`<span style="color:${ex.op==='×'?'#4ade80':'#fb923c'}">${ex.op}</span>`:'?';
+    r.innerHTML=`${o} ${s}`;
+  } else if(c.kind==='conv') r.innerHTML=`${s} <span class="uc">${c.b}</span>`;
+  else r.textContent=s;
 }
 function majOps(){ document.querySelectorAll('#xOps .op').forEach(b=>b.classList.toggle('on',!!ex&&ex.op===b.dataset.op)); }
 function setOp(o){ if(!ex||ex.attente) return; ex.op=o; majOps(); majRep(); }
