@@ -47,6 +47,10 @@ h2{font-size:21px;font-weight:800}
 .jour i{width:100%;border-radius:8px;background:#3b82f6}
 .jour i.atteint{background:#22c55e}
 .jour span{font-size:12px;color:var(--mut)}
+.interr{width:52px;height:32px;border-radius:99px;background:rgba(255,255,255,.18);position:relative;flex:none;transition:background .2s}
+.interr::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .2s}
+.interr.on{background:var(--ok)}
+.interr.on::after{transform:translateX(20px)}
 textarea{width:100%;flex:1;min-height:45vh;background:rgba(0,0,0,.35);color:var(--txt);border:1px solid var(--line);border-radius:16px;padding:12px;font:16px/1.4 ui-monospace,Menlo,monospace;-webkit-user-select:text;user-select:text;resize:none}
 .petit{border:0;background:rgba(255,255,255,.12);color:#fff;border-radius:12px;padding:8px 12px;font-weight:700;font-size:14px}
 #jInfo,#dInfo{font-weight:800}
@@ -132,6 +136,10 @@ textarea{width:100%;flex:1;min-height:45vh;background:rgba(0,0,0,.35);color:var(
   <div class="entete"><h2>Suivi</h2><button class="petit" onclick="rendreAccueil();montrer('accueil')">Retour</button></div>
   <div class="carte"><b id="sJour"></b><div class="prog"><div id="sProg"></div></div>
     <button class="petit" style="margin-top:12px" onclick="changerObjectif()">Changer l'objectif</button></div>
+  <div class="carte resume" onclick="basculerTemps()">
+    <div style="flex:1"><b>Temps pour répondre</b><div class="mut" id="sTempsInfo"></div></div>
+    <span class="interr" id="sTemps"></span>
+  </div>
   <div class="chiffres">
     <div class="carte chiffre"><b id="sSerie"></b><span class="mut">jours d'affilée</span></div>
     <div class="carte chiffre"><b id="sRecordSerie"></b><span class="mut">meilleure série</span></div>
@@ -164,7 +172,7 @@ textarea{width:100%;flex:1;min-height:45vh;background:rgba(0,0,0,.35);color:var(
 
 <section id="jeu" class="ecran">
   <div class="entete"><button class="petit" onclick="quitter()">Quitter</button><span id="jInfo"></span><span id="jScore" class="petit">0</span></div>
-  <div class="barre"><div id="jBar"></div></div>
+  <div class="barre" id="jBarre"><div id="jBar"></div></div>
   <p id="jQ"></p>
   <div id="jImg" class="imgBox"></div>
   <div id="jRep"></div>
@@ -452,6 +460,7 @@ function charger(){
     parser(EXEMPLE).quizzes.forEach(q=>{q.id=nouvelId(); d.quizzes.push(q);});
   }
   d.journal=d.journal||{}; d.objectif=d.objectif||20; d.meilleureSerie=d.meilleureSerie||0;
+  if(typeof d.avecTemps!=='boolean') d.avecTemps=true;
   return d;
 }
 function sauver(){ try{ localStorage.setItem(CLE,JSON.stringify(data)); }catch(e){ toast('Stockage plein'); } }
@@ -485,10 +494,21 @@ function rendreResume(){
   $('#rSerie').textContent=s?`Série : ${s} jour(s) d'affilée`:'Pas encore de série. Lance un quiz.';
   $('#rProg').style.width=Math.min(100,j.q/data.objectif*100)+'%';
 }
+function majTemps(){
+  $('#sTemps').classList.toggle('on',data.avecTemps);
+  $('#sTempsInfo').textContent=data.avecTemps
+    ?'Oui : plus tu réponds vite, plus tu gagnes de points.'
+    :'Non : prends ton temps. 1024 points par bonne réponse.';
+}
+function basculerTemps(){
+  data.avecTemps=!data.avecTemps; sauver(); majTemps();
+  toast(data.avecTemps?'Temps activé':'Temps désactivé');
+}
 function ouvrirSuivi(){
   const j=duJour();
   $('#sJour').textContent=`Aujourd'hui : ${j.q} / ${data.objectif} questions`;
   $('#sProg').style.width=Math.min(100,j.q/data.objectif*100)+'%';
+  majTemps();
   $('#sSerie').textContent=serieJours();
   $('#sRecordSerie').textContent=data.meilleureSerie;
   let tq=0,tb=0; Object.values(data.journal).forEach(x=>{tq+=x.q; tb+=x.b;});
@@ -856,6 +876,7 @@ async function afficherQuestion(q){
   p.nq=p.etapes.slice(0,idx+1).filter(e=>e.q).length;
   $('#jInfo').textContent=`${p.nq} / ${p.nbQ}`;
   $('#jScore').textContent=p.score;
+  $('#jBarre').style.display=data.avecTemps?'':'none';
   $('#jBar').style.width='100%';
   /* Sans image : la question prend la place libre et grossit selon sa longueur */
   const aImage=!!(q.image||q.svg);
@@ -890,6 +911,7 @@ async function afficherQuestion(q){
 function demarrerChrono(s){
   const p=partie; p.debut=performance.now(); p.duree=s*1000; p.pause=0;
   clearInterval(p.timer);
+  if(!data.avecTemps) return; /* Sans temps : pas de compte à rebours */
   p.timer=setInterval(()=>{
     if(verrou||document.hidden||partie!==p) return;
     const reste=Math.max(0,p.duree-(performance.now()-p.debut));
@@ -901,7 +923,7 @@ function demarrerChrono(s){
     }
   },100);
 }
-/* Points en puissances de 2 : vitesse 1024 / 512 / 256 / 128, bonus de série 128 / 256 / 512 / 1024 */
+/* Points en puissances de 2 : vitesse 1024 / 512 / 256 / 128 (1024 sans temps), bonus de série 128 / 256 / 512 / 1024 */
 function pointsVitesse(ratio){ return ratio>=.75?1024:ratio>=.5?512:ratio>=.25?256:128; }
 function bonusSerie(serie){ return serie<2?0:Math.min(1024,64*Math.pow(2,serie-1)); }
 function repondre(i){
@@ -925,7 +947,11 @@ function repondreSaisie(texte,tempsFini){
 function conclure(p,q,bon,tempsFini,texteKo){
   const reste=Math.max(0,p.duree-(performance.now()-p.debut));
   let vit=0, bonus=0;
-  if(bon){ p.serie++; p.bonnes++; vit=pointsVitesse(reste/p.duree); bonus=bonusSerie(p.serie); p.score+=vit+bonus; }
+  if(bon){
+    p.serie++; p.bonnes++;
+    vit=data.avecTemps?pointsVitesse(reste/p.duree):1024;
+    bonus=bonusSerie(p.serie); p.score+=vit+bonus;
+  }
   else { p.serie=0; p.rates.push(q.q); }
   const j=noter(bon);
   const src=q.src||p.quiz.id;
@@ -935,7 +961,7 @@ function conclure(p,q,bon,tempsFini,texteKo){
   $('#jScore').textContent=p.score;
   const t=[];
   if(bon){
-    t.push(`+${vit} points (vitesse)`);
+    t.push(data.avecTemps?`+${vit} points (vitesse)`:`+${vit} points`);
     if(bonus) t.push(`+${bonus} bonus : série de ${p.serie}`);
   }
   else t.push(texteKo);
