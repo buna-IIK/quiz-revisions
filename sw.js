@@ -1,5 +1,5 @@
-const VERSION='quiz-v15';
-const APP=['./','./index.html','./manifest.webmanifest','./entrainement.js','./sauvegarde.js','./revision.js','./binaire.js','./carnet.js','./clavier.js'];
+const VERSION='quiz-v16';
+const APP=['./','./index.html','./manifest.webmanifest','./entrainement.js','./sauvegarde.js','./revision.js','./binaire.js','./carnet.js','./clavier.js','./cours.js'];
 
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(VERSION).then(c=>c.addAll(APP)));
