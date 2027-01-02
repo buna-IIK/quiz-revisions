@@ -152,9 +152,9 @@ textarea{width:100%;flex:1;min-height:45vh;background:rgba(0,0,0,.35);color:var(
 </section>
 
 <section id="import" class="ecran">
-  <div class="entete"><h2>Importer des quiz</h2><button class="petit" onclick="montrer('accueil')">Retour</button></div>
-  <div class="entete"><p class="mut">Colle un ou plusieurs blocs QUIZ: ... FIN.</p><button class="petit" onclick="aideFormat()">Mise en forme</button></div>
-  <textarea id="zone" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="QUIZ: ..."></textarea>
+  <div class="entete"><h2>Importer</h2><button class="petit" onclick="montrer('accueil')">Retour</button></div>
+  <div class="entete"><p class="mut">Colle un quiz (QUIZ: ... FIN) ou un cours (MATIERE: ...).</p><button class="petit" onclick="aideFormat()">Mise en forme</button></div>
+  <textarea id="zone" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="QUIZ: ... ou MATIERE: ..."></textarea>
   <div class="rang">
     <button class="btn sec" onclick="coller()">Coller</button>
     <button class="btn sec" onclick="document.getElementById('zone').value=EXEMPLE">Exemple</button>
@@ -333,7 +333,7 @@ function aideFormat(){
     a.textContent=code;
     b.innerHTML=(code.startsWith('{')?formater(code):ligneDiapo(code))+`<br><span class="mut">${esc(lib)}</span>`;
   });
-  popup({titre:'Mise en forme',texte:'Marche dans les titres et textes des diapos, les questions et les explications. Pas dans les réponses A, B, C, D.',noeud:t});
+  popup({titre:'Mise en forme',texte:'Marche dans les titres et textes des diapos, les questions, les explications et les cours. Pas dans les réponses A, B, C, D.',noeud:t});
 }
 
 /* ---------- Réponses à taper ---------- */
@@ -669,15 +669,30 @@ function fermerPopup(){ $('#popup').classList.remove('ouvert'); }
 function majReseau(){ $('#horsLigne').classList.toggle('on',!navigator.onLine); }
 
 /* ---------- Classeur ---------- */
+/* Les modules (cours.js, plus tard oral.js) ajoutent leurs éléments avec ajouterAuClasseur(f).
+   f() renvoie une liste : {type:'cours', matiere, chapitre, ordre, carte:()=>élément HTML} */
 const SANS_MAT='Sans matière', SANS_CHAP='Sans chapitre';
-const matiereDe=qz=>(qz.matiere||'').trim()||SANS_MAT;
-const chapitreDe=qz=>(qz.chapitre||'').trim()||SANS_CHAP;
+const matiereDe=x=>(x.matiere||'').trim()||SANS_MAT;
+const chapitreDe=x=>(x.chapitre||'').trim()||SANS_CHAP;
+const FOURNISSEURS=[];
+function ajouterAuClasseur(f){ FOURNISSEURS.push(f); }
+const NOMS_TYPES={cours:['cours','cours'],quiz:['quiz','quiz'],oral:['oral','oraux']};
+function elementsClasseur(){
+  const L=data.quizzes.map(qz=>({type:'quiz',matiere:qz.matiere,chapitre:qz.chapitre,ordre:2,quiz:qz,erreurs:erreursDe(qz).length,carte:()=>carteQuiz(qz,false)}));
+  FOURNISSEURS.forEach(f=>{ try{ L.push(...f()); }catch(e){ console.error(e); } });
+  return L;
+}
+function compteTypes(L){
+  const n={}, ordre=Object.keys(NOMS_TYPES), rang=t=>{ const i=ordre.indexOf(t); return i<0?99:i; };
+  L.forEach(x=>{ n[x.type]=(n[x.type]||0)+1; });
+  return Object.keys(n).sort((a,b)=>rang(a)-rang(b)).map(t=>{ const m=NOMS_TYPES[t]||[t,t]; return n[t]+' '+(n[t]>1?m[1]:m[0]); });
+}
 function grouper(liste,cle){
   const m=new Map();
-  liste.forEach(qz=>{ const k=cle(qz); if(!m.has(k)) m.set(k,[]); m.get(k).push(qz); });
+  liste.forEach(x=>{ const k=cle(x); if(!m.has(k)) m.set(k,[]); m.get(k).push(x); });
   return [...m.entries()];
 }
-function dossiers(){ return grouper(data.quizzes,matiereDe).sort((a,b)=>(a[0]===SANS_MAT)-(b[0]===SANS_MAT)||a[0].localeCompare(b[0],'fr')); }
+function dossiers(L=elementsClasseur()){ return grouper(L,matiereDe).sort((a,b)=>(a[0]===SANS_MAT)-(b[0]===SANS_MAT)||a[0].localeCompare(b[0],'fr')); }
 function chapitres(liste){ return grouper(liste,chapitreDe).sort((a,b)=>(a[0]===SANS_CHAP)-(b[0]===SANS_CHAP)); }
 const iconeDossier=c=>`<svg viewBox="0 0 24 24"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4H10l2 2.5h6.5A2.5 2.5 0 0 1 21 9v8.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z" fill="${c}"/></svg>`;
 function carteQuiz(qz,avecMatiere){
@@ -693,19 +708,20 @@ function carteQuiz(qz,avecMatiere){
 function rendreAccueil(){
   rendreResume();
   const l=$('#liste'); l.innerHTML='';
-  if(!data.quizzes.length){ l.innerHTML='<div class="carte vide mut">Aucun quiz. Touche Importer.</div>'; signal('quiz:rendu'); return; }
+  const E=elementsClasseur();
+  if(!E.length){ l.innerHTML='<div class="carte vide mut">Classeur vide. Touche Importer.</div>'; signal('quiz:rendu'); return; }
   const tete=document.createElement('div'); tete.className='titreClasseur';
-  tete.innerHTML=`<h2>Classeur</h2><span class="mut">${data.quizzes.length} quiz</span>`;
+  tete.innerHTML=`<h2>Classeur</h2><span class="mut">${esc(compteTypes(E).join(' · '))}</span>`;
   const g=document.createElement('div'); g.className='classeur';
-  dossiers().forEach(([nom,qs])=>{
+  dossiers(E).forEach(([nom,L])=>{
     const c=couleurMatiere(nom);
-    const nbC=chapitres(qs).filter(([k])=>k!==SANS_CHAP).length;
-    const nbE=qs.reduce((s,qz)=>s+erreursDe(qz).length,0);
+    const nbC=chapitres(L).filter(([k])=>k!==SANS_CHAP).length;
+    const nbE=L.reduce((s,x)=>s+(x.erreurs||0),0);
     const b=document.createElement('button'); b.className='carte dossier';
     b.innerHTML=iconeDossier(nom===SANS_MAT?'#64748b':c);
     const t=document.createElement('b'); t.textContent=nom; t.style.color=nom===SANS_MAT?'var(--mut)':c;
     const m=document.createElement('span'); m.className='mut';
-    m.textContent=[qs.length+' quiz',nbC?nbC+' chap.':'',nbE?nbE+' erreur(s)':''].filter(Boolean).join(' · ');
+    m.textContent=[...compteTypes(L),nbC?nbC+' chap.':'',nbE?nbE+' erreur(s)':''].filter(Boolean).join(' · ');
     b.append(t,m); b.onclick=()=>ouvrirDossier(nom);
     g.appendChild(b);
   });
@@ -716,22 +732,23 @@ function rendreAccueil(){
 function ouvrirDossier(nom){ dossierOuvert=nom; rendreDossier(); montrer('dossier'); }
 function fermerDossier(){ dossierOuvert=null; rendreAccueil(); montrer('accueil'); }
 function rendreDossier(){
-  const nom=dossierOuvert, qs=data.quizzes.filter(qz=>matiereDe(qz)===nom), c=couleurMatiere(nom);
+  const nom=dossierOuvert, L=elementsClasseur().filter(x=>matiereDe(x)===nom), c=couleurMatiere(nom);
   $('#dosTitre').textContent=nom; $('#dosTitre').style.color=nom===SANS_MAT?'':c;
-  $('#dosInfo').textContent=`${qs.length} quiz · ${qs.reduce((s,qz)=>s+qz.questions.length,0)} questions`;
+  const nbQ=L.filter(x=>x.quiz).reduce((s,x)=>s+x.quiz.questions.length,0);
+  $('#dosInfo').textContent=[...compteTypes(L),nbQ?nbQ+' questions':''].filter(Boolean).join(' · ');
   const z=$('#dosZone'); z.innerHTML='';
-  chapitres(qs).forEach(([chap,L])=>{
+  chapitres(L).forEach(([chap,E])=>{
     const bloc=document.createElement('div'); bloc.className='chap';
     const tete=document.createElement('div'); tete.className='chapTete';
     const t=document.createElement('b'); t.textContent=chap; t.style.color=chap===SANS_CHAP?'var(--mut)':c;
     tete.appendChild(t);
-    const n=L.reduce((s,qz)=>s+qz.questions.length,0);
-    if(L.length>1&&n>=4){
+    const Q=E.filter(x=>x.quiz), n=Q.reduce((s,x)=>s+x.quiz.questions.length,0);
+    if(Q.length>1&&n>=4){
       const b=document.createElement('button'); b.className='petit'; b.textContent='Tout mélanger';
       b.onclick=()=>melangerChapitre(nom,chap); tete.appendChild(b);
     }
     bloc.appendChild(tete);
-    L.forEach(qz=>bloc.appendChild(carteQuiz(qz,false)));
+    E.slice().sort((a,b)=>(a.ordre||5)-(b.ordre||5)).forEach(x=>bloc.appendChild(x.carte()));
     z.appendChild(bloc);
   });
 }
@@ -743,7 +760,7 @@ function melangerChapitre(nom,chap){
 }
 function retourClasseur(){
   rendreAccueil();
-  if(dossierOuvert&&data.quizzes.some(qz=>matiereDe(qz)===dossierOuvert)){ rendreDossier(); montrer('dossier'); }
+  if(dossierOuvert&&elementsClasseur().some(x=>matiereDe(x)===dossierOuvert)){ rendreDossier(); montrer('dossier'); }
   else { dossierOuvert=null; montrer('accueil'); }
 }
 function rangerQuiz(qz){
@@ -761,7 +778,7 @@ function rangerQuiz(qz){
   function majChap(){
     pChap.innerHTML='';
     const m=iMat.value.trim()||SANS_MAT;
-    const vus=[...new Set(data.quizzes.filter(x=>matiereDe(x)===m).map(x=>(x.chapitre||'').trim()).filter(Boolean))];
+    const vus=[...new Set(elementsClasseur().filter(x=>matiereDe(x)===m).map(x=>(x.chapitre||'').trim()).filter(Boolean))];
     vus.forEach(c=>{ const b=document.createElement('button'); b.className='petit'; b.textContent=c; b.onclick=()=>{ iChap.value=c; }; pChap.appendChild(b); });
   }
   iMat.addEventListener('input',majChap); majChap();
@@ -792,10 +809,22 @@ function menuQuiz(qz){
 }
 
 /* ---------- Import ---------- */
+/* Les modules ajoutent d'autres formats : ajouterImporteur({reconnait:premiereLigne=>vrai/faux, importer:texte=>{ok,probleme,texte}}) */
+const IMPORTEURS=[];
+function ajouterImporteur(x){ IMPORTEURS.push(x); }
 async function coller(){ try{ $('#zone').value=await navigator.clipboard.readText(); }catch(e){ toast('Colle à la main (appui long)'); } }
 function importer(){
   const txt=$('#zone').value;
   if(!txt.trim()){ toast('Rien à importer'); return; }
+  const premiere=txt.split('\n').map(l=>l.trim()).find(Boolean);
+  const autre=IMPORTEURS.find(x=>x.reconnait(premiere));
+  let r;
+  try{ r=autre?autre.importer(txt):importerQuiz(txt); }
+  catch(e){ console.error(e); r={ok:false,probleme:true,texte:"Erreur pendant l'import. Envoie une capture."}; }
+  sauver(); rendreAccueil();
+  popup({type:r.probleme?'ko':'ok',titre:r.ok?'Import terminé':'Rien importé',texte:r.texte,boutons:[{label:'OK',action:()=>{ if(r.ok){ $('#zone').value=''; montrer('accueil'); } }}]});
+}
+function importerQuiz(txt){
   const r=parser(txt); let nbQ=0, nbD=0, nbM=0;
   r.quizzes.forEach(qz=>{
     nbQ+=qz.questions.length; nbD+=nbDiapos(qz); nbM+=qz.mots.length;
@@ -806,9 +835,8 @@ function importer(){
       if(qz.chapitre) ancien.chapitre=qz.chapitre;
     } else { qz.id=nouvelId(); data.quizzes.push(qz); }
   });
-  sauver(); rendreAccueil();
   const texte=`${r.quizzes.length} quiz, ${nbQ} questions, ${nbD} diapos, ${nbM} mots importés.`+(r.erreurs.length?`\n\nProblèmes (${r.erreurs.length}) :\n- `+r.erreurs.join('\n- '):'');
-  popup({type:r.erreurs.length?'ko':'ok',titre:r.quizzes.length?'Import terminé':'Rien importé',texte,boutons:[{label:'OK',action:()=>{ if(r.quizzes.length){ $('#zone').value=''; montrer('accueil'); } }}]});
+  return {ok:r.quizzes.length>0,probleme:r.erreurs.length>0,texte};
 }
 function exporter(){
   if(!data.quizzes.length){ toast('Aucun quiz'); return; }
@@ -1047,6 +1075,7 @@ setTimeout(rappel,600);
 <script src="revision.js"></script>
 <script src="binaire.js"></script>
 <script src="carnet.js"></script>
+<script src="cours.js"></script>
 <script src="clavier.js"></script>
 </body>
 </html>
